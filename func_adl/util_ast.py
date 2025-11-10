@@ -248,8 +248,7 @@ def rewrite_func_as_lambda(f: ast.FunctionDef) -> ast.Lambda:
 
     # the arguments
     args = f.args
-    ret = cast(ast.Return, f.body[0])
-    return ast.Lambda(args, ret.value)  # type: ignore
+    return ast.Lambda(args, ret.value)
 
 
 class _rewrite_captured_vars(ast.NodeTransformer):
