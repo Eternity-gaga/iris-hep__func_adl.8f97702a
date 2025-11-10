@@ -44,8 +44,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                         f"Comprehension variable must be a name, but found {target}"
                         f" - {ast.unparse(node)}."
                     )
-                if c.is_async:
-                    raise ValueError(f"Comprehension can't be async - {ast.unparse(node)}.")
                 source_collection = c.iter
 
                 # Turn the if clauses into Where statements
@@ -146,12 +144,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                     sig_arg_names = [p.name for p in signature.parameters.values()]
 
                     return self.convert_call_to_dict(a, node, sig_arg_names)
-
-                elif hasattr(a.func.value, "_fields"):
-                    # We have a named tuple. Turn it into a dictionary
-                    arg_names = [n for n in a.func.value._fields]
-
-                    return self.convert_call_to_dict(a, node, arg_names)
             return a
 
     return syntax_transformer().visit(a)
