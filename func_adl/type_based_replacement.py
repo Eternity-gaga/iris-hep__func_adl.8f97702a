@@ -640,36 +640,6 @@ def remap_by_types(
             # For each definition try to get typing results out of it.
             # Take the base possible one.
             return_results: List[_MethodTypeReturnInfo] = []
-            for base_obj in base_obj_list:
-                # Do basic static analysis without doing any call backs.
-                default_args_node, return_annotation_raw = _fill_in_default_arguments(
-                    base_obj.method, r_node
-                )
-                return_annotation = resolve_type_vars(
-                    return_annotation_raw, base_obj.obj_type, at_class=base_obj.method_class
-                )
-
-                # if the static type check worked, we might be able to use this answer.
-                if return_annotation is not None:
-                    has_lambda_arg = any(isinstance(a, ast.Lambda) for a in default_args_node.args)
-                    return_results.append(
-                        _MethodTypeReturnInfo(
-                            node=default_args_node,
-                            return_type=return_annotation,
-                            full_type_resolution=not has_lambda_arg,
-                            obj_info=base_obj,
-                        )
-                    )
-
-                # If we need to do full type following, then we should do that now.
-                if len(return_results) == 0 or not return_results[-1].full_type_resolution:
-                    r_result = self.type_follow_in_callbacks(m_name, base_obj, default_args_node)
-                    if r_result is not None:
-                        return_results.append(r_result)
-
-                # If we have a good answer, we can skip all this next stuff.
-                if len(return_results) > 0 and return_results[-1].full_type_resolution:
-                    break
 
             # If we got nothing, then we really do not know what is going on.
             if len(return_results) == 0:
