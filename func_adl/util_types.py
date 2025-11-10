@@ -97,7 +97,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
 
     for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
+        pass
     return d
 
 
