@@ -254,7 +254,6 @@ class ObjectStream(Generic[T]):
                         Exception will be thrown if the number of columns do not match.
 
         """
-        # To get Pandas use the ResultPandasDF function call.
         if isinstance(columns, str):
             columns = [columns]
 
