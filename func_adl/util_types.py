@@ -12,9 +12,27 @@ def is_iterable(t: Type) -> bool:
     return t is not Any
 
 
-def _is_iterable_direct(t: Type) -> bool:
-    "Is this type iterable?"
-    return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
+def _is_iterable_direct(t: Type) ->bool:
+    """Is this type iterable?"""
+    """TODO: Implement this function"""
+    origin = get_origin(t) or t
+    if origin is Any:
+        return False
+    
+    # Check for standard iterable types
+    if origin in (list, tuple, dict, set, str, bytes, bytearray):
+        return True
+    
+    # Check for typing iterable types
+    if hasattr(origin, '__name__'):
+        if origin.__name__ in ('List', 'Tuple', 'Dict', 'Set', 'Sequence', 'Iterable', 'Iterator'):
+            return True
+    
+    # Check for __iter__ method
+    if hasattr(origin, '__iter__') and not isinstance(origin, TypeVar):
+        return True
+    
+    return False
 
 
 def get_inherited(t: Type) -> Type:
