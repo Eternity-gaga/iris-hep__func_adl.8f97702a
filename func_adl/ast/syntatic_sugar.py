@@ -147,7 +147,7 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
 
                     return self.convert_call_to_dict(a, node, sig_arg_names)
 
-                elif hasattr(a.func.value, "_fields"):
+                elif hasattr(a.func.value, "_field_types"):
                     # We have a named tuple. Turn it into a dictionary
                     arg_names = [n for n in a.func.value._fields]
 
