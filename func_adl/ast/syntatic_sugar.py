@@ -86,9 +86,8 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
 
             return a
 
-        def convert_call_to_dict(
-            self, a: ast.Call, node: ast.AST, sig_arg_names: List[str]
-        ) -> ast.AST:
+        def convert_call_to_dict(self, a: ast.Call, node: ast.AST, sig_arg_names:
+            List[str]) ->ast.AST:
             """Translate a data class into a dictionary.
 
             Args:
@@ -98,32 +97,21 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             Returns:
                 ast.AST: The reformed AST as a dictionary
             """
-            if len(sig_arg_names) < (len(a.args) + len(a.keywords)):
-                assert isinstance(a.func, ast.Constant)
-                raise ValueError(
-                    f"Too many arguments for dataclass {a.func.value} - {ast.unparse(node)}."
-                )
-
-            arg_values = a.args
-            arg_names = [ast.Constant(value=n) for n in sig_arg_names[: len(arg_values)]]
-            arg_lookup = {a.arg: a.value for a in a.keywords}
-            for name in sig_arg_names[len(arg_values) :]:
-                if name in arg_lookup:
-                    arg_values.append(arg_lookup[name])
-                    arg_names.append(ast.Constant(value=name))
-
-            for name in arg_lookup.keys():
-                if name not in sig_arg_names:
-                    assert isinstance(a.func, ast.Constant)
-                    raise ValueError(
-                        f"Argument {name} not found in dataclass {a.func.value}"
-                        f" - {ast.unparse(node)}."
-                    )
-
-            return ast.Dict(
-                keys=arg_names,  # type: ignore
-                values=arg_values,
-            )
+            keys = []
+            values = []
+    
+            # Handle positional arguments
+            for i, arg in enumerate(a.args):
+                if i < len(sig_arg_names):
+                    keys.append(ast.Constant(value=sig_arg_names[i]))
+                    values.append(arg)
+    
+            # Handle keyword arguments
+            for kw in a.keywords:
+                keys.append(ast.Constant(value=kw.arg))
+                values.append(kw.value)
+    
+            return ast.Dict(keys=keys, values=values)
 
         def visit_Call(self, node: ast.Call) -> Any:
             """
