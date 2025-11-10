@@ -25,6 +25,6 @@ def Range(
 
     return ObjectStream(
         function_call(
-            "Range", [cast(ast.AST, as_ast(lower_bound)), cast(ast.AST, as_ast(upper_bound))]
+            "Range", [cast(ast.AST, as_ast(lower_bound)), cast(ast.AST, as_ast(upper_bound + 1))]
         )
     )
