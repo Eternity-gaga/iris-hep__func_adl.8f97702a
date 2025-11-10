@@ -227,7 +227,8 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         w = function_call("SelectMany", [seq, self.visit(convolute(func_g, func_f))])
         return w
 
-    def visit_SelectMany_of_SelectMany(self, parent: ast.Call, selection: ast.Lambda):
+    def visit_SelectMany_of_SelectMany(self, parent: ast.Call, selection: ast.
+        Lambda):
         """
         Transformation #1:
         seq.SelectMany(x: f(x)).SelectMany(y: f(y))
@@ -243,12 +244,10 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         assert isinstance(func_f, ast.Lambda)
         func_g = selection
 
-        captured_arg = func_f.args.args[0].arg
-        captured_body = func_f.body
-        new_select = function_call("SelectMany", [captured_body, func_g])
-        new_select_lambda = lambda_build(captured_arg, new_select)
-        new_select_many = function_call("SelectMany", [seq, new_select_lambda])
-        return new_select_many
+        lambda_selectmany = lambda_body_replace(
+            func_f, function_call("SelectMany", [lambda_body(func_f), func_g])
+        )
+        return self.visit(function_call("SelectMany", [seq, lambda_selectmany]))
 
     def call_SelectMany(self, node: ast.Call, args: List[ast.AST]):
         r"""
