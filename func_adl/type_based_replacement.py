@@ -627,15 +627,6 @@ def remap_by_types(
             m_name = r_node.func.attr
 
             base_obj_list: List[_MethodObjectCandidate] = []
-            for bo in base_obj_list_all:
-                call_method_info = get_method_and_class(bo, m_name)
-                if call_method_info is not None:
-                    call_method_class, call_method = call_method_info
-                    base_obj_list.append(
-                        _MethodObjectCandidate(
-                            obj_type=bo, method_class=call_method_class, method=call_method
-                        )
-                    )
 
             # For each definition try to get typing results out of it.
             # Take the base possible one.
