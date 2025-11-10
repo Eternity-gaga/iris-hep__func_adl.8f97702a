@@ -8,8 +8,6 @@ def is_call_of(node: ast.AST, func_name: str) -> bool:
     """
     Return true if this AST node is a function call
     """
-    if not isinstance(node, ast.Call):
-        return False
     if not isinstance(node.func, ast.Name):
         return False
 
