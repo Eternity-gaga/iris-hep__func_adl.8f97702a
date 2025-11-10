@@ -155,8 +155,6 @@ def lambda_body_replace(lam: ast.Lambda, new_expr: ast.expr) -> ast.Lambda:
         raise Exception(
             f"Attempt to get lambda expression body from {type(lam)}, " "which is not a lambda."
         )
-
-    new_lam = ast.Lambda(lam.args, new_expr)
     return new_lam
 
 
