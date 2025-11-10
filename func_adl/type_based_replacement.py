@@ -897,10 +897,9 @@ def remap_by_types(
             if node.id in self._found_types:
                 self._found_types[node] = self._found_types[node.id]
             elif node.id in _global_functions:
-                self._found_types[node] = Callable
+                pass
             else:
                 logging.getLogger(__name__).warning(f"Unknown type for name {node.id}")
-                self._found_types[node] = Any
             return node
 
         def visit_Dict(self, node: ast.Dict) -> Any:
