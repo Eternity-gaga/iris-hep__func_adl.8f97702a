@@ -87,11 +87,19 @@ class ObjectStream(Generic[T]):
         """
         return self._q_ast
 
-    def clone_with_new_ast(self, new_ast: ast.AST, new_type: type[S]) -> ObjectStream[S]:
-        clone = copy.deepcopy(self)
-        clone._q_ast = new_ast
-        clone._item_type = new_type
-        return clone  # type: ignore
+    def clone_with_new_ast(self, new_ast: ast.AST, new_type: type[S]
+        ) ->ObjectStream[S]:
+        """Create a new ObjectStream with the given AST and item type
+    
+        Args:
+            new_ast: The new AST to use for the stream
+            new_type: The new item type for the stream
+        
+        Returns:
+            A new ObjectStream with the specified AST and type
+        """
+        new_stream = ObjectStream(new_ast, new_type)
+        return new_stream
 
     def SelectMany(
         self,
