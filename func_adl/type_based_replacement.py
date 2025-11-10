@@ -238,11 +238,8 @@ def _load_g_collection_classes():
     register_func_adl_os_collection(ObjectStreamInternalMethods)
 
 
-def func_adl_callback(
-    callback: Callable[
-        [ObjectStream[StreamItem], ast.Call], Tuple[ObjectStream[StreamItem], ast.Call]
-    ],
-):
+def func_adl_callback(callback: Callable[[ObjectStream[StreamItem], ast.
+    Call], Tuple[ObjectStream[StreamItem], ast.Call]]):
     """Decorator to use on either classes or class methods that participate
     in `func_adl` queries. As these classes are traversed by the `func-adl`
     query, the given callback will be called.
@@ -259,11 +256,16 @@ def func_adl_callback(
         callback (Callable[[ObjectStream[StreamItem], ast.Call],
             Tuple[ObjectStream[StreamItem], ast.Call]]): Callback when object or function is used.
     """
-
-    def decorator(cls: C_TYPE) -> C_TYPE:
-        cls._func_adl_type_info = callback  # type: ignore
-        return cls
-
+    def decorator(target):
+        if inspect.isclass(target):
+            # Class decorator - store callback in _func_adl_type_info
+            setattr(target, '_func_adl_type_info', callback)
+        elif inspect.isfunction(target) or isinstance(target, property):
+            # Method decorator - store callback in _func_adl_type_info
+            setattr(target, '_func_adl_type_info', callback)
+        else:
+            raise ValueError("func_adl_callback can only be applied to classes or methods")
+        return target
     return decorator
 
 
