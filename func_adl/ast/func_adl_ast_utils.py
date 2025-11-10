@@ -98,24 +98,34 @@ default_list_of_functions = [
 ]
 
 
-def change_extension_functions_to_calls(
-    a: ast.AST, function_names: List[str] = default_list_of_functions
-) -> ast.AST:
+def change_extension_functions_to_calls(a: ast.AST, function_names: List[
+    str]=default_list_of_functions) ->ast.AST:
     """Given a call tree for a query, find things that look like
     `seq.Select(x: f(x))` and change them to `Select(seq, x: f(x))`.
 
     Do this for the given list of functions.
     """
+    class ExtensionFunctionTransformer(ast.NodeTransformer):
+        def visit_Call(self, node: ast.Call) -> ast.AST:
+            # Check if this is a method call (e.g. seq.Select())
+            if isinstance(node.func, ast.Attribute):
+                method_name = node.func.attr
+                if method_name in function_names:
+                    # Get the object the method was called on (the 'seq' part)
+                    obj = node.func.value
+                    # Create new args with obj as first argument, followed by original args
+                    new_args = [obj] + node.args
+                    # Create a new Call node with the method name as function
+                    new_node = ast.Call(
+                        func=ast.Name(id=method_name, ctx=ast.Load()),
+                        args=new_args,
+                        keywords=node.keywords
+                    )
+                    # Copy over any other attributes (like lineno)
+                    ast.copy_location(new_node, node)
+                    ast.fix_missing_locations(new_node)
+                    return new_node
+            return self.generic_visit(node)
 
-    class transform_calls(ast.NodeTransformer):
-        def visit_Call(self, call_node: ast.Call) -> Optional[ast.AST]:
-            node = self.generic_visit(call_node)
-            if node is None or not isinstance(node, ast.Call):
-                return node
-            if not isinstance(node.func, ast.Attribute):
-                return node
-            if node.func.attr not in function_names:
-                return node
-            return function_call(node.func.attr, [node.func.value] + node.args)
-
-    return transform_calls().visit(a)
+    transformer = ExtensionFunctionTransformer()
+    return transformer.visit(a)
