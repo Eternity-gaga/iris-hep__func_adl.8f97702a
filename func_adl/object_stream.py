@@ -191,16 +191,17 @@ class ObjectStream(Generic[T]):
             self.item_type,
         )
 
-    def MetaData(self, metadata: Dict[str, Any]) -> ObjectStream[T]:
+    def MetaData(self, metadata: Dict[str, Any]) ->ObjectStream[T]:
         """Add metadata to the current object stream. The metadata is an arbitrary set of string
         key-value pairs. The backend must be able to properly interpret the metadata.
 
         Returns:
             ObjectStream: A new stream, of the same type and contents, but with metadata added.
         """
-        return self.clone_with_new_ast(
-            function_call("MetaData", [self._q_ast, as_ast(metadata)]), self.item_type
-        )
+        base_ast = self.query_ast
+        new_self = self.clone_with_new_ast(copy.copy(base_ast), self.item_type)
+        new_self.query_ast._metadata = metadata  # type: ignore
+        return new_self
 
     def QMetaData(self, metadata: Dict[str, Any]) -> ObjectStream[T]:
         """Add query metadata to the current object stream.
