@@ -378,7 +378,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         elif is_call_of(parent_where, "SelectMany"):
             return self.visit_Where_of_SelectMany(parent_where, filter)
         else:
-            f = self.visit(filter)
             if lambda_is_true(f):
                 return parent_where
             else:
