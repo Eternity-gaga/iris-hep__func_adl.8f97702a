@@ -476,9 +476,17 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         """
         {t1, t2, t3...}[1] => t2
         """
-        sub = s.value
-        assert isinstance(sub, (str, int))
-        return self.visit_Subscript_Dict_with_value(v, sub)
+        n = s.value
+        if n is None:
+            return ast.Subscript(v, s, ast.Load())  # type: ignore
+    
+        # Look through all keys to find a match
+        for key, value in zip(v.keys, v.values):
+            if isinstance(key, ast.Constant) and key.value == n:
+                return copy.deepcopy(value)
+    
+        # If not found, return the subscript as is
+        return ast.Subscript(v, s, ast.Load())  # type: ignore
 
     def visit_Subscript_Dict_with_value(self, v: ast.Dict, s: Union[str, int]):
         "Do the lookup for the dict"
