@@ -658,18 +658,7 @@ def parse_as_ast(
     Returns:
         An ast starting from the Lambda AST node.
     """
-    if callable(ast_source):
-        src_ast = _parse_source_for_lambda(ast_source, caller_name)
-        if not src_ast:
-            # This most often happens in a notebook when the lambda is defined in a funny place
-            # and can't be recovered.
-            raise ValueError(f"Unable to recover source for function {ast_source}.")
-
-        # Since this is a function in python, we can look for lambda capture.
-        call_args = global_getclosurevars(ast_source)
-        return _rewrite_captured_vars(call_args).visit(src_ast)
-
-    elif isinstance(ast_source, str):
+    if isinstance(ast_source, str):
         a = ast.parse(ast_source.strip())  # type: ignore
         return lambda_unwrap(a)
 
