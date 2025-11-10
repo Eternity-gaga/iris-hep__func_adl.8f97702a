@@ -391,7 +391,6 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
 
         def visit_Call(self, node: ast.Call):
             self.generic_visit(node)
-            orig_ast = getattr(node, "_old_ast", None)
             if orig_ast is None:
                 return node
 
