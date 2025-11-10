@@ -556,11 +556,10 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         Otherwise, we need to make sure to make a new version of the Attribute so it does
         not get reused'
         """
-        if is_call_of(node.value, "First"):
-            return self.visit_Attribute_Of_First(node.value.args[0], node.attr)  # type: ignore
-
-        visited_value = self.visit(node.value)
-        if isinstance(visited_value, ast.Dict):
-            return self.visit_Subscript_Dict_with_value(visited_value, node.attr)
-
-        return ast.Attribute(value=visited_value, attr=node.attr, ctx=ast.Load())
+        v = self.visit(node.value)
+        if type(v) is ast.Dict:
+            return self.visit_Subscript_Dict_with_value(v, node.attr)
+        elif is_call_of(v, "First"):
+            return self.visit_Attribute_Of_First(v.args[0], node.attr)
+        else:
+            return ast.Attribute(value=v, attr=node.attr, ctx=ast.Load())
