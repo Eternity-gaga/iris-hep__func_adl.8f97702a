@@ -196,8 +196,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         => Select(Where(seq, x: f(x), y: g(y))
         is not altered.
         """
-        source = args[0]
-        transform = args[1]
         assert isinstance(transform, ast.Lambda)
 
         parent_select = self.visit(source)
