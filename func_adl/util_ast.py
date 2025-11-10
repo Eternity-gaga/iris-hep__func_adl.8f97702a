@@ -111,7 +111,7 @@ def lambda_call(args: Union[str, List[str]], lam: Union[ast.Lambda, ast.Module])
     return ast.Call(lambda_unwrap(lam), named_args, [])  # type: ignore
 
 
-def lambda_build(args: Union[str, List[str]], l_expr: ast.expr) -> ast.Lambda:
+def lambda_build(args: Union[str, List[str]], l_expr: ast.expr) ->ast.Lambda:
     """
     Given a named argument(s), and an expression, build a `Lambda` AST node.
 
@@ -123,19 +123,23 @@ def lambda_build(args: Union[str, List[str]], l_expr: ast.expr) -> ast.Lambda:
     Returns:
         The `Lambda` AST node.
     """
-    if type(args) is str:
+    if isinstance(args, str):
         args = [args]
-
-    ast_args = ast.arguments(
+    
+    # Create argument objects for each argument name
+    arg_objects = [ast.arg(arg=arg_name) for arg_name in args]
+    
+    # Create arguments object with the argument objects
+    arguments = ast.arguments(
         posonlyargs=[],
-        args=[ast.arg(arg=x) for x in args],
+        args=arg_objects,
         kwonlyargs=[],
         kw_defaults=[],
-        defaults=[],
+        defaults=[]
     )
-    call_lambda = ast.Lambda(args=ast_args, body=l_expr)
-
-    return call_lambda
+    
+    # Create and return the Lambda node
+    return ast.Lambda(args=arguments, body=l_expr)
 
 
 def lambda_body_replace(lam: ast.Lambda, new_expr: ast.expr) -> ast.Lambda:
