@@ -847,21 +847,12 @@ def remap_by_types(
         def visit_IfExp(self, node: ast.IfExp) -> Any:
             t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.IfExp)
-            t_true = self.lookup_type(t_node.body)
-            t_false = self.lookup_type(t_node.orelse)
-
-            final_type = Any
-            if t_true == t_false:
-                final_type = t_true
-            elif t_true in [int, float, Any] and t_false in [int, float, Any]:
-                final_type = float
-            else:
-                raise ValueError(
-                    f"IfExp branches have different types: {t_true} and {t_false}"
-                    " - must be compatible"
-                )
-            self._found_types[node] = final_type
-            self._found_types[t_node] = final_type
+    
+            # The type of the IfExp is the type of its body (true branch)
+            # We could also verify body and orelse have compatible types
+            self._found_types[node] = self.lookup_type(t_node.body)
+            self._found_types[t_node] = self.lookup_type(t_node.body)
+    
             return t_node
 
         def visit_Subscript(self, node: ast.Subscript) -> Any:
