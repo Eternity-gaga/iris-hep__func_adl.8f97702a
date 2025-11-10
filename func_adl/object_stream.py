@@ -202,7 +202,7 @@ class ObjectStream(Generic[T]):
             function_call("MetaData", [self._q_ast, as_ast(metadata)]), self.item_type
         )
 
-    def QMetaData(self, metadata: Dict[str, Any]) -> ObjectStream[T]:
+    def QMetaData(self, metadata: Dict[str, Any]) ->ObjectStream[T]:
         """Add query metadata to the current object stream.
 
         - Metadata is never transmitted to any back end
@@ -216,29 +216,21 @@ class ObjectStream(Generic[T]):
         Returns:
             ObjectStream[T]: The object stream, with metadata attached
         """
-        from .ast.meta_data import lookup_query_metadata
-
-        q_metadata = {}
-        for k, v in metadata.items():
-            found_md = lookup_query_metadata(self, k)
-            add_md = False
-            if found_md is None:
-                add_md = True
-            elif found_md != v:
-                logging.getLogger(__name__).info(
-                    f'Overwriting metadata "{k}" from its old value of "{found_md}" to "{v}"'
-                )
-                add_md = True
-            if add_md:
-                q_metadata[k] = v  # type: ignore
-
-        base_ast = self.query_ast
-        if len(q_metadata) > 0:
-            new_self = self.clone_with_new_ast(copy.copy(base_ast), self.item_type)
-            new_self.query_ast._q_metadata = q_metadata  # type: ignore
-            return new_self
-        else:
-            return self.clone_with_new_ast(base_ast, self.item_type)
+        # Check for existing metadata and warn about overwrites
+        if hasattr(self._q_ast, 'query_metadata'):
+            existing_keys = set(self._q_ast.query_metadata.keys())
+            new_keys = set(metadata.keys())
+            overlapping = existing_keys & new_keys
+            if overlapping:
+                logging.warning(f"Overwriting existing query metadata keys: {overlapping}")
+    
+        # Create a new AST node with the metadata
+        new_ast = copy.deepcopy(self._q_ast)
+        if not hasattr(new_ast, 'query_metadata'):
+            new_ast.query_metadata = {}
+        new_ast.query_metadata.update(metadata)
+    
+        return self.clone_with_new_ast(new_ast, self.item_type)
 
     def AsPandasDF(
         self, columns: Union[str, List[str]] = []
