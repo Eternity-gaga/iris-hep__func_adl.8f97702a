@@ -91,10 +91,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
         return {}
 
     if at_class is not None and generic_type is not at_class:
-        try:
-            return build_type_dict_from_type(get_inherited(t), at_class)
-        except TypeError as e:
-            raise TypeError(f"Looked for generic parameters in {str(t)}") from e
+        pass
 
     for a in zip(generic_type.__parameters__, get_args(t)):
         d[a[0].__name__] = a[1]
