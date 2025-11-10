@@ -153,10 +153,10 @@ def resolve_type_vars(
         Optional[Type]: [description]
     """
     try:
-        s = build_type_dict_from_type(context_type, at_class)
+        s = build_type_dict_from_type(context_type)
     except TypeError:
         s = {}
-    return _resolve_type(parameterized_type, s)  # type: ignore
+    return _resolve_type(parameterized_type, s)
 
 
 def get_class_name(t: Type) -> str:
