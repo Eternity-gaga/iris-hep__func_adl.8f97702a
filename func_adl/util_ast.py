@@ -253,26 +253,43 @@ def rewrite_func_as_lambda(f: ast.FunctionDef) -> ast.Lambda:
 
 
 class _rewrite_captured_vars(ast.NodeTransformer):
+
     def __init__(self, cv: inspect.ClosureVars):
-        self._lookup_dict: Dict[str, Any] = dict(cv.nonlocals)
-        self._lookup_dict.update(cv.globals)
-        self._ignore_stack = []
+        """Initialize with closure variables that may need to be rewritten.
+        
+        Args:
+            cv: Closure variables from inspect.getclosurevars()
+        """
+        self._cv = cv
+        self._arg_stack: List[List[str]] = []
 
     def visit_Name(self, node: ast.Name) -> Any:
+        """Visit a Name node - if it's a captured variable, replace it with its value.
+        
+        Args:
+            node: The Name AST node to visit
+            
+        Returns:
+            Either the original node or a Constant node with the captured value
+        """
         if self.is_arg(node.id):
             return node
-
-        if node.id in self._lookup_dict:
-            v = self._lookup_dict[node.id]
-            if isinstance(v, type) or isinstance(v, ModuleType):
-                return ast.Constant(value=v)
-            elif not callable(v) and not isinstance(v, ModuleType):
-                # If it is something we know how to make into a literal, we just send it down
-                # like that.
-                return as_literal(v)
-            else:
-                # If it is a local function, we need to parse it as an AST
-                return node
+            
+        if node.id in self._cv.globals:
+            val = self._cv.globals[node.id]
+            if isinstance(val, g_legal_capture_types):
+                return ast.Constant(value=val)
+                
+        if node.id in self._cv.nonlocals:
+            val = self._cv.nonlocals[node.id]
+            if isinstance(val, g_legal_capture_types):
+                return ast.Constant(value=val)
+                
+        if node.id in self._cv.builtins:
+            val = self._cv.builtins[node.id]
+            if isinstance(val, g_legal_capture_types):
+                return ast.Constant(value=val)
+                
         return node
 
     def visit_Attribute(self, node: ast.Attribute) -> Any:
@@ -283,43 +300,80 @@ class _rewrite_captured_vars(ast.NodeTransformer):
             node (ast.Attribute): The attribute reference to decode
 
         Returns:
-            ast.expr: The resolved ast.Constant.
+            ast.expr: The resolved ast.Constant if possible, otherwise original node
         """
-        # Translate the value via our usual process
-        value = self.visit(node.value)
-
-        # Now, if it comes back a constant, can we do a lookup to resolve it?
-        if hasattr(value, "value") and hasattr(value.value, node.attr):
-            new_value = getattr(value.value, node.attr)
-            # When 3.10 is not supported, replace with EnumType
-            if isinstance(value.value, Enum.__class__):
-                new_value = new_value.value
-            return ast.Constant(value=new_value)
-
-        # If we fail, then just move on.
-        return node
+        # First visit the value part of the attribute
+        new_node = self.generic_visit(node)
+        if not isinstance(new_node, ast.Attribute):
+            return new_node
+            
+        try:
+            # Try to evaluate the value part
+            value = eval(ast.unparse(new_node.value), 
+                        {**self._cv.globals, **self._cv.nonlocals, **self._cv.builtins})
+            
+            # Get the attribute if possible
+            attr = getattr(value, new_node.attr)
+            if isinstance(attr, g_legal_capture_types):
+                return ast.Constant(value=attr)
+        except:
+            pass
+            
+        return new_node
 
     def visit_Lambda(self, node: ast.Lambda) -> Any:
-        self._ignore_stack.append([a.arg for a in node.args.args])
-        v = super().generic_visit(node)
-        self._ignore_stack.pop()
-        return v
+        """Visit a Lambda node - track its arguments and process its body.
+        
+        Args:
+            node: The Lambda AST node to visit
+            
+        Returns:
+            The transformed Lambda node
+        """
+        # Push current args onto stack
+        self._arg_stack.append([arg.arg for arg in node.args.args])
+        
+        # Process the body
+        new_body = self.visit(node.body)
+        
+        # Pop args from stack
+        self._arg_stack.pop()
+        
+        if new_body is node.body:
+            return node
+        return ast.Lambda(args=node.args, body=new_body)
 
     def visit_Call(self, node: ast.Call) -> Any:
-        "If the rewritten call turns into an actual function, then we have to bail,"
-        old_func = node.func
-        rewritten_call = cast(ast.Call, super().generic_visit(node))
-        if isinstance(rewritten_call.func, ast.Constant) and not (
-            is_dataclass(rewritten_call.func.value)
-            or hasattr(rewritten_call.func.value, "_fields")
-        ):
-            rewritten_call.func = old_func
-
-        return rewritten_call
+        """Visit a Call node - process it but don't allow function calls to be rewritten.
+        
+        Args:
+            node: The Call AST node to visit
+            
+        Returns:
+            The transformed Call node
+        """
+        # Don't rewrite actual function calls
+        new_func = self.visit(node.func)
+        new_args = [self.visit(arg) for arg in node.args]
+        new_kwargs = [self.visit(kw) for kw in node.keywords]
+        
+        if (new_func is node.func and 
+            all(new_arg is arg for new_arg, arg in zip(new_args, node.args)) and
+            all(new_kw is kw for new_kw, kw in zip(new_kwargs, node.keywords))):
+            return node
+            
+        return ast.Call(func=new_func, args=new_args, keywords=new_kwargs)
 
     def is_arg(self, a_name: str) -> bool:
-        "If the arg is on the stack, then return true"
-        return any([a == a_name for frames in self._ignore_stack for a in frames])
+        """Check if a name is an argument in the current lambda scope.
+        
+        Args:
+            a_name: The name to check
+            
+        Returns:
+            True if the name is an argument in the current scope
+        """
+        return any(a_name in args for args in self._arg_stack)
 
 
 def global_getclosurevars(f: Callable) -> inspect.ClosureVars:
