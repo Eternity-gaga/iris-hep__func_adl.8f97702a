@@ -135,7 +135,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             Returns:
                 Any: The transformed node if it matches the criteria, otherwise the original node.
             """
-            a = self.generic_visit(node)
 
             if isinstance(a, ast.Call) and isinstance(a.func, ast.Constant):
                 if is_dataclass(a.func.value):
