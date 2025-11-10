@@ -91,8 +91,9 @@ def register_func_adl_function(
             Tuple[ObjectStream[T], ast.AST]]):
             The processor function that can modify the stream, etc.
     """
-    info = _FuncAdlFunction(function.__name__, function, processor_function)  # type: ignore
-    _global_functions[info.name] = info
+    if processor_function is not None:
+        info = _FuncAdlFunction(function.__name__, function, processor_function)  # type: ignore
+        _global_functions[info.name] = info
 
 
 W = TypeVar("W")
