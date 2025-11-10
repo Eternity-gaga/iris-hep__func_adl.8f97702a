@@ -668,7 +668,7 @@ def remap_by_types(
                         return_results.append(r_result)
 
                 # If we have a good answer, we can skip all this next stuff.
-                if len(return_results) > 0 and return_results[-1].full_type_resolution:
+                if len(return_results) > 0:
                     break
 
             # If we got nothing, then we really do not know what is going on.
