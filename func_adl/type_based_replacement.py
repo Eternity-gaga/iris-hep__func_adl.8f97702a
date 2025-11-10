@@ -840,8 +840,8 @@ def remap_by_types(
 
         def visit_Compare(self, node: ast.Compare) -> Any:
             t_node = self.generic_visit(node)
-            self._found_types[node] = bool
             self._found_types[t_node] = bool
+            self._found_types[node] = bool
             return t_node
 
         def visit_IfExp(self, node: ast.IfExp) -> Any:
