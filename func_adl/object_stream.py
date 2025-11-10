@@ -155,7 +155,7 @@ class ObjectStream(Generic[T]):
         )
         check_ast(n_ast)
         return self.clone_with_new_ast(
-            function_call("Select", [n_stream.query_ast, n_ast]),
+            function_call("Select", [n_ast, n_stream.query_ast]),
             rtn_type,
         )
 
