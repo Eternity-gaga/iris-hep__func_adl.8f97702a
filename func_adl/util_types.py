@@ -159,17 +159,21 @@ def resolve_type_vars(
     return _resolve_type(parameterized_type, s)  # type: ignore
 
 
-def get_class_name(t: Type) -> str:
-    "Return a name of a class (parameterized if this is a generic)"
-    n = getattr(t, "_name", None)
-    if n is not None:
-        return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
-
-    n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
-
-    # bail because we don't know how to do it nicely here.
+def get_class_name(t: Type) ->str:
+    """Return a name of a class (parameterized if this is a generic)"""
+    origin = get_origin(t)
+    if origin is not None:
+        # Handle generic types
+        args = get_args(t)
+        if args:
+            return f"{origin.__name__}[{', '.join(get_class_name(arg) for arg in args)}]"
+        return origin.__name__
+    
+    # Handle non-generic types
+    if hasattr(t, '__name__'):
+        return t.__name__
+    if hasattr(t, '_name'):
+        return t._name
     return str(t)
 
 
