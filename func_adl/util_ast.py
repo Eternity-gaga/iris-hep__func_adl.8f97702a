@@ -133,7 +133,6 @@ def lambda_build(args: Union[str, List[str]], l_expr: ast.expr) -> ast.Lambda:
         kw_defaults=[],
         defaults=[],
     )
-    call_lambda = ast.Lambda(args=ast_args, body=l_expr)
 
     return call_lambda
 
