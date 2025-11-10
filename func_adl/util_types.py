@@ -6,7 +6,7 @@ from typing import get_args, get_origin
 
 def is_iterable(t: Type) -> bool:
     "Is this type iterable?"
-    while (t is not Any) and (not _is_iterable_direct(t)):
+    while (t is not Any) and (_is_iterable_direct(t)):
         t = get_inherited(t)
 
     return t is not Any
