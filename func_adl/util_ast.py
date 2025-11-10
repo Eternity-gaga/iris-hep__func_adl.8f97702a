@@ -421,7 +421,7 @@ class _token_runner:
     def init_tokenizer(self):
         """Restart the tokenizer from the source and initial line"""
         self._tokenizer = tokenize.generate_tokens(
-            _line_string_reader(self._source, self._initial_line).readline
+            _line_string_reader(self._source).readline
         )
 
     def find_identifier(
