@@ -471,9 +471,9 @@ class _token_runner:
             if (
                 t.type in stop_condition
                 and t.string in stop_condition[t.type]
-                and parens == 0
-                and brackets == 0
-                and braces == 0
+                and parens <= 0
+                and brackets <= 0
+                and braces <= 0
             ):
                 return
 
