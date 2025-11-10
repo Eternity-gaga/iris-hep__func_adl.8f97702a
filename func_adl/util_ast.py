@@ -559,9 +559,6 @@ def _parse_source_for_lambda(
         t_stream = _token_runner(source, lambda_line)
 
         func_name, start_token = t_stream.find_identifier(["def", "lambda"])
-
-        if start_token is None:
-            return None
         if start_token.string == "def":
             break
         if func_name is None:
@@ -569,70 +566,6 @@ def _parse_source_for_lambda(
 
     assert start_token is not None
     assert t_stream is not None
-
-    # If this is a function, then things are going to be very easy.
-    if start_token.string == "def":
-        function_source = _realign_indent(inspect.getsource(ast_source))
-        a_module = ast.parse(function_source)
-        lda = rewrite_func_as_lambda(a_module.body[0])  # type: ignore
-    else:
-        # Grab all the lambdas on a single line
-        lambdas_on_a_line = defaultdict(list)
-        saw_new_line = False
-        while not saw_new_line:
-            lda, saw_new_line = _get_lambda_in_stream(t_stream, start_token)
-            lambdas_on_a_line[func_name.string if func_name is not None else None].append(lda)
-
-            if saw_new_line:
-                break
-
-            func_name, start_token = t_stream.find_identifier(
-                ["lambda"], can_encounter_newline=False
-            )
-            if start_token is None:
-                break
-
-        # Now lets make sure we pick up the right lambda. Do this by matching the caller
-        # name (if we have it), and then by matching the arguments.
-
-        lambdas_to_search = (
-            lambdas_on_a_line[caller_name]
-            if caller_name is not None
-            else [ls for lambda_list in lambdas_on_a_line.values() for ls in lambda_list]
-        )
-        if len(lambdas_to_search) == 0:
-            if caller_name is None:
-                raise ValueError("Internal Error - Found no lambda!")
-            else:
-                raise ValueError(
-                    f"Internal Error - Found no lambda in arguments to {caller_name}!"
-                )
-
-        def lambda_arg_list(lda: ast.Lambda) -> List[str]:
-            return [a.arg for a in lda.args.args]
-
-        caller_arg_list = inspect.getfullargspec(ast_source).args
-        good_lambdas = [
-            lda for lda in lambdas_to_search if lambda_arg_list(lda) == caller_arg_list
-        ]
-        if len(good_lambdas) == 0:
-            raise ValueError(
-                f"Internal Error - Found no lambda in source with the arguments {caller_arg_list}"
-            )
-
-        if len(good_lambdas) > 1:
-            raise ValueError(
-                "Found multiple calls on same line"
-                + ("" if caller_name is None else f" for {caller_name}")
-                + " - split the calls across "
-                """lines or change lambda argument names so they are different. For example change:
-                    df.Select(lambda x: x + 1).Select(lambda x: x + 2)
-                    to:
-                    df.Select(lambda x: x + 1).Select(lambda y: y + 2)
-                """
-            )
-
-        lda = good_lambdas[0]
 
     return lda
 
