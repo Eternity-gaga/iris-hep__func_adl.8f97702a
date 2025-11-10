@@ -330,8 +330,6 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
         Tuple[ast.Call, Type]: The modified call site and return type.
     """
     sig = inspect.signature(func)
-    i_arg = 0
-    arg_array = list(call.args)
     keywords = list(call.keywords)
     for param in sig.parameters.values():
         if param.name != "self":
@@ -349,14 +347,10 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
     # If we are making a change to the call, put in a reference back to the
     # original call.
     if len(arg_array) != len(call.args):
-        old_call_ast = call
         call = copy.copy(call)
         call.args = arg_array
         call.keywords = keywords
         call._old_ast = old_call_ast  # type: ignore
-
-    # Mark the return type - especially if it is missing
-    t_info = get_type_hints(func)
     return_type = Any
     if "return" in t_info:
         return_type = t_info["return"]
@@ -366,7 +360,7 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
         )
         return_type = Any
 
-    return call, return_type  # type: ignore
+    return call, return_type
 
 
 def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Call) -> ast.Call:
