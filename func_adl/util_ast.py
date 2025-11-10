@@ -197,7 +197,7 @@ def lambda_is_true(lam: ast.AST) -> bool:
     if not isinstance(rl.body, ast.Constant):
         return False
 
-    return rl.body.value is True
+    return bool(rl.body.value)
 
 
 def lambda_test(lam: ast.AST, nargs: Optional[int] = None) -> bool:
