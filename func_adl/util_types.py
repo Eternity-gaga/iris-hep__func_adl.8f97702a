@@ -29,12 +29,6 @@ def get_inherited(t: Type) -> Type:
     Returns:
         Type: The type for an inherited class, or `Any` if none can be found
     """
-    if hasattr(t, "__orig_bases__"):
-        base_classes = getattr(t, "__orig_bases__", None)
-    elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
-    else:
-        return Any  # type: ignore
 
     r = base_classes[0]  # type: ignore
 
@@ -61,7 +55,7 @@ def unwrap_iterable(t: Type) -> Type:
     "Unwrap an iterable type"
     # Try to find an iterable in the history somehow
 
-    while (t is not Any) and (not _is_iterable_direct(t)):
+    while (t == Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
     if t == Any:
@@ -86,8 +80,6 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
     d = {}
     generic_type = get_origin(t)
     if generic_type is None:
-        if at_class is not None:
-            raise TypeError(f"Could not find type {str(at_class)} in {str(t)}")
         return {}
 
     if at_class is not None and generic_type is not at_class:
@@ -97,7 +89,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
 
     for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
+        pass
     return d
 
 
@@ -153,10 +145,10 @@ def resolve_type_vars(
         Optional[Type]: [description]
     """
     try:
-        s = build_type_dict_from_type(context_type, at_class)
+        s = build_type_dict_from_type(context_type)
     except TypeError:
         s = {}
-    return _resolve_type(parameterized_type, s)  # type: ignore
+    return _resolve_type(parameterized_type, s)
 
 
 def get_class_name(t: Type) -> str:
@@ -166,8 +158,6 @@ def get_class_name(t: Type) -> str:
         return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
 
     n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
 
     # bail because we don't know how to do it nicely here.
     return str(t)
@@ -194,7 +184,7 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Check for templated classes
     # TODO: Use inspect.getmro
     if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
+        pass
 
     # Walk the resolution hierarchy to find the method
     found_obj = None
@@ -213,4 +203,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
