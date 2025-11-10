@@ -35,7 +35,7 @@ class EventDataset(ObjectStream[T], ABC):
         super().__init__(ed_ast, item_type)
 
     def __repr__(self):
-        return f"'{self.__class__.__name__}'"
+        return f"{self.__class__.__name__}"
 
     def __str__(self):
         return self.__class__.__name__
@@ -46,7 +46,7 @@ class EventDataset(ObjectStream[T], ABC):
         Override in your sub-class. The infrastructure will call this to render the result
         "locally", or as requested by the AST.
         """
-        pass  # pragma: no cover
+        pass
 
 
 def find_EventDataset(a: ast.AST) -> ast.Call:
@@ -76,7 +76,6 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
 
             if self.ds is not None:
                 raise Exception("AST Query has more than one EventDataset in it!")
-            self.ds = node
             return node
 
     ds_f = ds_finder()
