@@ -65,7 +65,7 @@ class FuncADLNodeVisitor(ast.NodeVisitor):
           then generic_visit is used to process the calls.
     """
 
-    def visit_Call(self, node: ast.Call) -> Any:
+    def visit_Call(self, node: ast.Call) ->Any:
         """Parse the Call node, split out a function
         and its arguments if such a call exists.
         """
@@ -74,10 +74,10 @@ class FuncADLNodeVisitor(ast.NodeVisitor):
             return self.generic_visit(node)
 
         visitor = getattr(self, f"call_{func_name}", None)
-        if visitor is not None:
-            return visitor(node, args)
-        else:
+        if visitor is None:
             return self.generic_visit(node)
+        else:
+            return visitor(node, args)
 
 
 # Default list of functions that we allow in here when altering extension function changes.
