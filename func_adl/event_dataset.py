@@ -35,7 +35,7 @@ class EventDataset(ObjectStream[T], ABC):
         super().__init__(ed_ast, item_type)
 
     def __repr__(self):
-        return f"'{self.__class__.__name__}'"
+        return f"{self.__class__.__name__}"
 
     def __str__(self):
         return self.__class__.__name__
@@ -69,15 +69,12 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
             self.ds: Optional[ast.Call] = None
 
         def visit_Call(self, node: ast.Call):
-            if not isinstance(node.func, ast.Name):
-                return self.generic_visit(node)
-            if node.func.id != "EventDataset":
-                return self.generic_visit(node)
-
-            if self.ds is not None:
-                raise Exception("AST Query has more than one EventDataset in it!")
-            self.ds = node
-            return node
+            """TODO: Implement this function"""
+            if isinstance(node.func, ast.Name) and node.func.id == "EventDataset":
+                if self.ds is None:
+                    self.ds = node
+            # Continue visiting child nodes
+            self.generic_visit(node)
 
     ds_f = ds_finder()
     ds_f.visit(a)
