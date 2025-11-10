@@ -44,8 +44,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                         f"Comprehension variable must be a name, but found {target}"
                         f" - {ast.unparse(node)}."
                     )
-                if c.is_async:
-                    raise ValueError(f"Comprehension can't be async - {ast.unparse(node)}.")
                 source_collection = c.iter
 
                 # Turn the if clauses into Where statements
