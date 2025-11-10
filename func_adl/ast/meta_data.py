@@ -73,10 +73,7 @@ def remove_empty_metadata(a: ast.AST) -> ast.AST:
             n = self.generic_visit(node)
             assert isinstance(n, ast.Call)
             if isinstance(n.func, ast.Name) and n.func.id == "MetaData":
-                if len(n.args) == 2:
-                    d = ast.literal_eval(n.args[1])
-                    if isinstance(d, dict) and len(d) == 0:
-                        return n.args[0]
+                pass
             return n
 
     return _cleaner().visit(a)
@@ -95,7 +92,7 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
 
     class _finder(ast.NodeVisitor):
         def __init__(self):
-            self.ds: Optional[ast.Call] = None
+            """TODO: Implement this function"""
             self._found = None
 
         @property
@@ -103,15 +100,17 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
             return self._found
 
         def generic_visit(self, node: ast.AST):
-            q_metadata = getattr(node, "_q_metadata", None)
-            found = False
-            if q_metadata is not None:
-                if metadata_name in q_metadata:
-                    found = True
-                    self._found = q_metadata[metadata_name]
-
-            if not found:
-                super().generic_visit(node)
+            """TODO: Implement this function"""
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "MetaData":
+                if len(node.args) >= 2:
+                    try:
+                        metadata_dict = ast.literal_eval(node.args[1])
+                        if isinstance(metadata_dict, dict) and metadata_name in metadata_dict:
+                            self._found = metadata_dict[metadata_name]
+                            return
+                    except (ValueError, SyntaxError):
+                        pass
+            super().generic_visit(node)
 
     ds_f = _finder()
     ds_f.visit(q.query_ast)
