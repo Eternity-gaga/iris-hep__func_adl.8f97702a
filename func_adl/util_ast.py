@@ -684,11 +684,22 @@ def scan_for_metadata(a: ast.AST, callback: Callable[[ast.arg], None]):
     """
 
     class metadata_finder(ast.NodeVisitor):
-        def visit_Call(self, node: ast.Call):
-            self.generic_visit(node)
 
-            if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
-                callback(node.args[1])  # type: ignore
+        def visit_Call(self, node: ast.Call):
+            """Check for MetaData function calls and pass metadata arguments to callback"""
+            # Check if this is a call to MetaData
+            if isinstance(node.func, ast.Name) and node.func.id == 'MetaData':
+                # Look at all arguments to the MetaData call
+                for arg in node.args:
+                    # If the argument is a keyword argument with arg='metadata', pass it to callback
+                    if isinstance(arg, ast.keyword) and arg.arg == 'metadata':
+                        callback(arg.value)
+                    # If it's a positional argument that is an ast.arg, pass it to callback
+                    elif isinstance(arg, ast.arg):
+                        callback(arg)
+        
+            # Continue visiting child nodes
+            self.generic_visit(node)
 
     metadata_finder().visit(a)
 
