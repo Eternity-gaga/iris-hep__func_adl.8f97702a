@@ -199,18 +199,5 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Walk the resolution hierarchy to find the method
     found_obj = None
     found_method = None
-    for c in inspect.getmro(class_object):
-        m = getattr(c, method_name, None)
-        if found_method is None and m is None:
-            # We can't find the method!
-            return None
-        if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
-            if found_method == m:
-                found_obj = c
-            else:
-                return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
