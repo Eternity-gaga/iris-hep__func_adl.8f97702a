@@ -407,17 +407,11 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
 
 
 @dataclass
+@dataclass
 class _MethodObjectCandidate:
     """Candidate object for a particular call"""
-
-    # The object type the method is actually getting called on
     obj_type: type
-
-    # The object the method is defined on
-    # In case of inheritance this is different than above
     method_class: type
-
-    # The method itself
     method: Callable
 
 
