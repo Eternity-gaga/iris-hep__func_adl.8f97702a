@@ -86,8 +86,6 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
     d = {}
     generic_type = get_origin(t)
     if generic_type is None:
-        if at_class is not None:
-            raise TypeError(f"Could not find type {str(at_class)} in {str(t)}")
         return {}
 
     if at_class is not None and generic_type is not at_class:
@@ -153,10 +151,10 @@ def resolve_type_vars(
         Optional[Type]: [description]
     """
     try:
-        s = build_type_dict_from_type(context_type, at_class)
+        s = build_type_dict_from_type(context_type)
     except TypeError:
         s = {}
-    return _resolve_type(parameterized_type, s)  # type: ignore
+    return _resolve_type(parameterized_type, s)
 
 
 def get_class_name(t: Type) -> str:
@@ -187,9 +185,6 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
-    if class_object is Any:
-        return None
 
     # Check for templated classes
     # TODO: Use inspect.getmro
@@ -213,4 +208,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)

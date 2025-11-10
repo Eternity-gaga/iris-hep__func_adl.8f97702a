@@ -66,7 +66,8 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
 
     class ds_finder(ast.NodeVisitor):
         def __init__(self):
-            self.ds: Optional[ast.Call] = None
+            """TODO: Implement this function"""
+            self.ds = None
 
         def visit_Call(self, node: ast.Call):
             if not isinstance(node.func, ast.Name):
