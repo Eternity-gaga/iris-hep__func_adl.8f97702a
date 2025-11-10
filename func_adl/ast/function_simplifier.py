@@ -24,11 +24,11 @@ argument_var_counter = 0
 
 
 def arg_name():
-    "Return a unique name that can be used as an argument"
+    """Return a unique name that can be used as an argument"""
     global argument_var_counter
-    n = "arg_{0}".format(argument_var_counter)
+    name = f"arg_{argument_var_counter}"
     argument_var_counter += 1
-    return n
+    return name
 
 
 def make_args_unique(a: ast.Lambda) -> ast.Lambda:
