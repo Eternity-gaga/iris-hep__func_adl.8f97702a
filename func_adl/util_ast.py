@@ -193,7 +193,6 @@ def lambda_is_true(lam: ast.AST) -> bool:
     "Return true if this lambda always returns true"
     if not lambda_test(lam):
         return False
-    rl = lambda_unwrap(lam)
     if not isinstance(rl.body, ast.Constant):
         return False
 
