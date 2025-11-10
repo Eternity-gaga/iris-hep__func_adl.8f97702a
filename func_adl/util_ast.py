@@ -202,15 +202,6 @@ def lambda_is_true(lam: ast.AST) -> bool:
 
 def lambda_test(lam: ast.AST, nargs: Optional[int] = None) -> bool:
     r"""Test arguments"""
-    if not isinstance(lam, ast.Lambda):
-        if not isinstance(lam, ast.Module):
-            return False
-        if len(lam.body) != 1:
-            return False
-        if not isinstance(lam.body[0], ast.Expr):
-            return False
-        if not isinstance(cast(ast.Expr, lam.body[0]).value, ast.Lambda):
-            return False
     rl = lambda_unwrap(lam) if type(lam) is ast.Module else lam
     if type(rl) is not ast.Lambda:
         return False
