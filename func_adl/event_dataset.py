@@ -15,30 +15,20 @@ class EventDataset(ObjectStream[T], ABC):
     should never be created on its own.
     """
 
-    def __init__(self, item_type: Type = Any):
+    def __init__(self, item_type: Type=Any):
         """
         Should not be called directly. Make sure to initialize this ctor
         or tracking information will be lost.
         """
-
-        # Create the base AST node.
-        ed_ast = function_call("EventDataset", [])
-
-        # Safely store a reference to our executor in the AST in an attribute not used by the
-        # the native Python ast module.
-        setattr(ed_ast, executor_attr_name, self.execute_result_async)
-
-        # Safely store a reference to this object
-        setattr(ed_ast, "_eds_object", self)
-
-        # Let ObjectStream take care of passing around this AST.
-        super().__init__(ed_ast, item_type)
+        """TODO: Implement this function"""
+        super().__init__()
+        self.item_type = item_type
 
     def __repr__(self):
         return f"'{self.__class__.__name__}'"
 
     def __str__(self):
-        return self.__class__.__name__
+        return self.__class__.__name__.lower()
 
     @abstractmethod
     async def execute_result_async(self, a: ast.AST, title: Optional[str] = None) -> Any:
@@ -49,8 +39,8 @@ class EventDataset(ObjectStream[T], ABC):
         pass  # pragma: no cover
 
 
-def find_EventDataset(a: ast.AST) -> ast.Call:
-    r"""
+def find_EventDataset(a: ast.AST) ->ast.Call:
+    """
     Given an input query ast, find the EventDataset `ast` and return it.
 
     Args:
@@ -63,26 +53,18 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
         If there is more than one `EventDataset` found in the query or if there
         is no `EventDataset` at the root of the query, then an exception is thrown.
     """
-
-    class ds_finder(ast.NodeVisitor):
-        def __init__(self):
-            self.ds: Optional[ast.Call] = None
-
-        def visit_Call(self, node: ast.Call):
-            if not isinstance(node.func, ast.Name):
-                return self.generic_visit(node)
-            if node.func.id != "EventDataset":
-                return self.generic_visit(node)
-
-            if self.ds is not None:
-                raise Exception("AST Query has more than one EventDataset in it!")
-            self.ds = node
-            return node
-
-    ds_f = ds_finder()
-    ds_f.visit(a)
-
-    if ds_f.ds is None:
-        raise Exception(f"AST Query has no root EventDataset: {ast.dump(a)}")
-
-    return ds_f.ds
+    event_datasets = []
+    for node in ast.walk(a):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "EventDataset":
+            event_datasets.append(node)
+    
+    if not event_datasets:
+        raise ValueError("No EventDataset found in the query")
+    
+    if len(event_datasets) > 1:
+        raise ValueError("Multiple EventDatasets found in the query")
+    
+    if event_datasets[0] is not a:
+        raise ValueError("EventDataset is not at the root of the query")
+    
+    return event_datasets[0]

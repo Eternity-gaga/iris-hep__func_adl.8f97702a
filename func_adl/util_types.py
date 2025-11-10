@@ -14,7 +14,7 @@ def is_iterable(t: Type) -> bool:
 
 def _is_iterable_direct(t: Type) -> bool:
     "Is this type iterable?"
-    return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
+    return getattr(t, "__name__", None) == "Iterable"
 
 
 def get_inherited(t: Type) -> Type:
@@ -45,13 +45,9 @@ def get_inherited(t: Type) -> Type:
         r_base = get_origin(r)
         assert r_base is not None, "Internal error"
 
-        # Get us back to typing if this is a common interface.
-        # This is not needed in python 3.11 and forward, where
-        # collections.abc.X can are all be parameterized.
-        if r_base.__name__ in typing.__dict__:
+        if r_base.__name__ not in typing.__dict__:
             r_base = typing.__dict__[r_base.__name__]
 
-        # Re-parameterize the type with the information e have from this parameterization.
         r = r_base[tuple(_resolve_type(t_arg, mapping) for t_arg in get_args(r))]
 
     return r
@@ -61,7 +57,7 @@ def unwrap_iterable(t: Type) -> Type:
     "Unwrap an iterable type"
     # Try to find an iterable in the history somehow
 
-    while (t is not Any) and (not _is_iterable_direct(t)):
+    while (t == Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
     if t == Any:
@@ -72,7 +68,8 @@ def unwrap_iterable(t: Type) -> Type:
     return a[0]
 
 
-def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[str, TypeVar]:
+def build_type_dict_from_type(t: Type, at_class: Optional[Type]=None) ->Dict[
+    str, TypeVar]:
     """Build a dictionary of type variables from a type
 
     Args:
@@ -83,22 +80,34 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
     Returns:
         Dict[str, Type]: The dictionary of type variables
     """
-    d = {}
-    generic_type = get_origin(t)
-    if generic_type is None:
-        if at_class is not None:
-            raise TypeError(f"Could not find type {str(at_class)} in {str(t)}")
-        return {}
-
-    if at_class is not None and generic_type is not at_class:
-        try:
-            return build_type_dict_from_type(get_inherited(t), at_class)
-        except TypeError as e:
-            raise TypeError(f"Looked for generic parameters in {str(t)}") from e
-
-    for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
-    return d
+    type_dict = {}
+    current_type = t
+    
+    while current_type is not Any and current_type != at_class:
+        origin = get_origin(current_type)
+        if origin is not None:
+            args = get_args(current_type)
+            parameters = getattr(origin, "__parameters__", ())
+            for param, arg in zip(parameters, args):
+                if isinstance(arg, TypeVar):
+                    if arg.__name__ not in type_dict:
+                        type_dict[arg.__name__] = arg
+                else:
+                    type_dict[param.__name__] = arg
+        
+        if hasattr(current_type, "__orig_bases__"):
+            bases = current_type.__orig_bases__
+        elif hasattr(current_type, "__origin__") and hasattr(current_type.__origin__, "__orig_bases__"):
+            bases = current_type.__origin__.__orig_bases__
+        else:
+            break
+            
+        if not bases:
+            break
+            
+        current_type = bases[0]
+    
+    return type_dict
 
 
 def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
@@ -166,8 +175,6 @@ def get_class_name(t: Type) -> str:
         return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
 
     n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
 
     # bail because we don't know how to do it nicely here.
     return str(t)
@@ -205,12 +212,12 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             # We can't find the method!
             return None
         if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
             if found_method == m:
                 found_obj = c
             else:
                 return (found_obj, found_method)  # type: ignore
+        else:
+            found_obj = c
+            found_method = m
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
