@@ -61,7 +61,7 @@ def unwrap_iterable(t: Type) -> Type:
     "Unwrap an iterable type"
     # Try to find an iterable in the history somehow
 
-    while (t is not Any) and (not _is_iterable_direct(t)):
+    while (t == Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
     if t == Any:
@@ -72,7 +72,8 @@ def unwrap_iterable(t: Type) -> Type:
     return a[0]
 
 
-def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[str, TypeVar]:
+def build_type_dict_from_type(t: Type, at_class: Optional[Type]=None) ->Dict[
+    str, TypeVar]:
     """Build a dictionary of type variables from a type
 
     Args:
@@ -83,22 +84,34 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
     Returns:
         Dict[str, Type]: The dictionary of type variables
     """
-    d = {}
-    generic_type = get_origin(t)
-    if generic_type is None:
-        if at_class is not None:
-            raise TypeError(f"Could not find type {str(at_class)} in {str(t)}")
-        return {}
-
-    if at_class is not None and generic_type is not at_class:
-        try:
-            return build_type_dict_from_type(get_inherited(t), at_class)
-        except TypeError as e:
-            raise TypeError(f"Looked for generic parameters in {str(t)}") from e
-
-    for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
-    return d
+    type_dict = {}
+    current_type = t
+    
+    while current_type is not Any and current_type != at_class:
+        origin = get_origin(current_type)
+        if origin is not None:
+            args = get_args(current_type)
+            parameters = getattr(origin, "__parameters__", ())
+            for param, arg in zip(parameters, args):
+                if isinstance(arg, TypeVar):
+                    if arg.__name__ not in type_dict:
+                        type_dict[arg.__name__] = arg
+                else:
+                    type_dict[param.__name__] = arg
+        
+        if hasattr(current_type, "__orig_bases__"):
+            bases = current_type.__orig_bases__
+        elif hasattr(current_type, "__origin__") and hasattr(current_type.__origin__, "__orig_bases__"):
+            bases = current_type.__origin__.__orig_bases__
+        else:
+            break
+            
+        if not bases:
+            break
+            
+        current_type = bases[0]
+    
+    return type_dict
 
 
 def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
@@ -118,7 +131,7 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         The type if no substitution is required.
     """
     if isinstance(t, TypeVar):
-        if t.__name__ in parameters:
+        if t in parameters:
             return parameters[t.__name__]
         return None
 
@@ -166,8 +179,6 @@ def get_class_name(t: Type) -> str:
         return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
 
     n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
 
     # bail because we don't know how to do it nicely here.
     return str(t)
@@ -194,7 +205,7 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Check for templated classes
     # TODO: Use inspect.getmro
     if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
+        pass
 
     # Walk the resolution hierarchy to find the method
     found_obj = None
@@ -213,4 +224,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
