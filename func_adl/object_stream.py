@@ -240,10 +240,9 @@ class ObjectStream(Generic[T]):
         else:
             return self.clone_with_new_ast(base_ast, self.item_type)
 
-    def AsPandasDF(
-        self, columns: Union[str, List[str]] = []
-    ) -> ObjectStream[ReturnedDataPlaceHolder]:
-        r"""
+    def AsPandasDF(self, columns: Union[str, List[str]]=[]) ->ObjectStream[
+        ReturnedDataPlaceHolder]:
+        """
         Return a pandas stream that contains one item, an pandas `DataFrame`.
         This `DataFrame` will contain all the data fed to it. Only non-array datatypes are
         permitted: the data must look like an Excel table.
@@ -254,7 +253,6 @@ class ObjectStream(Generic[T]):
                         Exception will be thrown if the number of columns do not match.
 
         """
-        # To get Pandas use the ResultPandasDF function call.
         if isinstance(columns, str):
             columns = [columns]
 
