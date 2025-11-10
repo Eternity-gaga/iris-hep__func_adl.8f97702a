@@ -520,10 +520,6 @@ def remap_by_types(
             # Call it. We can only deal with a single argument here...
             if len(call_node.args) == 0:
                 r = call_method()
-            elif len(call_node.args) == 1:
-                r = call_method(call_node.args[0], known_types=self._found_types)
-            else:
-                return None
 
             # Make sure we have the right type
             if hasattr(r, "query_ast"):
@@ -667,10 +663,6 @@ def remap_by_types(
                     if r_result is not None:
                         return_results.append(r_result)
 
-                # If we have a good answer, we can skip all this next stuff.
-                if len(return_results) > 0 and return_results[-1].full_type_resolution:
-                    break
-
             # If we got nothing, then we really do not know what is going on.
             if len(return_results) == 0:
                 if obj_type != Any:
@@ -683,15 +675,6 @@ def remap_by_types(
                         node=r_node, return_type=Any, full_type_resolution=True, obj_info=None
                     )
                 )
-
-            # See if we fully processed the call. If not, and there is a lambda, then
-            # we need a warning here.
-            if not any(r.full_type_resolution for r in return_results):
-                if any(isinstance(a, ast.Lambda) for a in r_node.args):  # type: ignore
-                    logging.getLogger(__name__).warning(
-                        f"Lambda argument in {m_name} was not type followed. Class"
-                        f" containing {m_name} should be corrected."
-                    )
 
             # Next, we'll do type resolution here
             best_result = return_results[-1]
@@ -716,12 +699,6 @@ def remap_by_types(
             try:
                 # Deal with default arguments and the method signature
                 r_node, return_annotation = _fill_in_default_arguments(func_info.function, r_node)
-
-                # See if someone wants to process the call
-                if func_info.processor_function is not None:
-                    r_stream, r_node = func_info.processor_function(self.stream, r_node)
-                    assert isinstance(r_node, ast.AST)
-                    self._stream = r_stream
 
                 # And if we have a return annotation, then we should record it!
                 # We do it this late because we might be changing the `r_node`
@@ -787,16 +764,7 @@ def remap_by_types(
                 if t_node.func.id in _global_functions:
                     t_node = self.process_function_call(t_node, _global_functions[t_node.func.id])
             elif isinstance(t_node.func, ast.Subscript):
-                if isinstance(t_node.func.value, ast.Attribute):
-                    found_type = self.lookup_type(t_node.func.value.value)
-                    if found_type is not None:
-                        t_node = self.process_parameterized_method_call(
-                            t_node,
-                            found_type,
-                            t_node.func.value.attr,
-                            t_node.func.slice,
-                            t_node.func.value,
-                        )
+                pass
             return t_node
 
         def visit_Lambda(self, node: ast.Lambda) -> Any:
@@ -851,15 +819,6 @@ def remap_by_types(
             t_false = self.lookup_type(t_node.orelse)
 
             final_type = Any
-            if t_true == t_false:
-                final_type = t_true
-            elif t_true in [int, float, Any] and t_false in [int, float, Any]:
-                final_type = float
-            else:
-                raise ValueError(
-                    f"IfExp branches have different types: {t_true} and {t_false}"
-                    " - must be compatible"
-                )
             self._found_types[node] = final_type
             self._found_types[t_node] = final_type
             return t_node
@@ -894,13 +853,6 @@ def remap_by_types(
             return t_node
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
-            if node.id in self._found_types:
-                self._found_types[node] = self._found_types[node.id]
-            elif node.id in _global_functions:
-                self._found_types[node] = Callable
-            else:
-                logging.getLogger(__name__).warning(f"Unknown type for name {node.id}")
-                self._found_types[node] = Any
             return node
 
         def visit_Dict(self, node: ast.Dict) -> Any:
