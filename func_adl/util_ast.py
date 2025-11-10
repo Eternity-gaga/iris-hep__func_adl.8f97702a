@@ -285,18 +285,14 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         Returns:
             ast.expr: The resolved ast.Constant.
         """
-        # Translate the value via our usual process
         value = self.visit(node.value)
 
-        # Now, if it comes back a constant, can we do a lookup to resolve it?
         if hasattr(value, "value") and hasattr(value.value, node.attr):
             new_value = getattr(value.value, node.attr)
-            # When 3.10 is not supported, replace with EnumType
             if isinstance(value.value, Enum.__class__):
                 new_value = new_value.value
             return ast.Constant(value=new_value)
 
-        # If we fail, then just move on.
         return node
 
     def visit_Lambda(self, node: ast.Lambda) -> Any:
