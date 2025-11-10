@@ -424,17 +424,29 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         Also, if this is a First() call, then move the call inside it.
         """
-        if type(call_node.func) is ast.Lambda:
-            arg_asts = [self.visit(a) for a in call_node.args]
-            with stack_frame(self._arg_stack):
-                for a_name, arg in zip(call_node.func.args.args, arg_asts):
-                    self._arg_stack.define_name(a_name.arg, arg)
-                # Now, evaluate the expression, and then lift it.
-                return self.visit(call_node.func.body)
-        elif _is_method_call_on_first(call_node):
+        if _is_method_call_on_first(call_node):
             return self.select_method_call_on_first(call_node)
+
+        # Get the function name and arguments
+        func_name, args = unpack_Call(call_node)
+        if args is None:
+            return self.generic_visit(call_node)
+
+        # Visit all arguments first
+        visited_args = [self.visit(a) for a in args]
+
+        # Handle special cases
+        if func_name == "Select":
+            return self.call_Select(call_node, visited_args)
+        elif func_name == "SelectMany":
+            return self.call_SelectMany(call_node, visited_args)
+        elif func_name == "Where":
+            return self.call_Where(call_node, visited_args)
         else:
-            return FuncADLNodeTransformer.visit_Call(self, call_node)
+            # For other calls, just visit normally
+            new_call = copy.deepcopy(call_node)
+            new_call.args = visited_args
+            return self.generic_visit(new_call)
 
     def visit_Subscript_Tuple(self, v: ast.Tuple, s: ast.Constant):
         """
