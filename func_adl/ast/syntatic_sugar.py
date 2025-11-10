@@ -103,8 +103,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                 raise ValueError(
                     f"Too many arguments for dataclass {a.func.value} - {ast.unparse(node)}."
                 )
-
-            arg_values = a.args
             arg_names = [ast.Constant(value=n) for n in sig_arg_names[: len(arg_values)]]
             arg_lookup = {a.arg: a.value for a in a.keywords}
             for name in sig_arg_names[len(arg_values) :]:
