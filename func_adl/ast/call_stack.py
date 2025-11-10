@@ -54,4 +54,4 @@ class stack_frame:
 
     def __exit__(self, type, value, traceback):
         self._arg_stack.pop_stack_frame()
-        return None
+        return True
