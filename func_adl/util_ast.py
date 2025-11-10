@@ -708,9 +708,21 @@ def check_ast(a: ast.AST):
     """
 
     class ConstantTypeChecker(ast.NodeVisitor):
+
         def visit_Constant(self, node: ast.Constant):
-            if not isinstance(node.value, g_legal_capture_types):
-                raise ValueError(f"Invalid constant type: {type(node.value)} for {ast.dump(node)}")
+            """Check that constant values are of legal types that can be sent over the wire.
+        
+            Args:
+                node: The AST Constant node to check
+            
+            Raises:
+                ValueError: If the constant type is not allowed
+            """
+            if node.value is not None and not isinstance(node.value, g_legal_capture_types):
+                raise ValueError(
+                    f"Found constant of type {type(node.value)} in AST - only "
+                    f"{g_legal_capture_types} are allowed"
+                )
             self.generic_visit(node)
 
     # Usage example:
