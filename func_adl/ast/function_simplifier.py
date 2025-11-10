@@ -134,27 +134,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
     def __init__(self):
         self._arg_stack = argument_stack()
 
-    def visit_Select_of_Select(self, parent: ast.Call, selection: ast.Lambda):
-        r"""
-        seq.Select(x: f(x)).Select(y: g(y))
-        => Select(Select(seq, x: f(x)), y: g(y))
-        is turned into
-        seq.Select(x: g(f(x)))
-        => Select(seq, x: g(f(x)))
-        """
-        _, args = unpack_Call(parent)
-        assert args is not None
-        source = args[0]
-        func_f = args[1]
-        assert isinstance(func_f, ast.Lambda)
-        func_g = selection
-
-        # Convolute the two functions
-        new_selection = self.visit(convolute(func_g, func_f))
-
-        # And return the parent select with the new selection function
-        return make_Select(source, new_selection)
-
     def visit_Select_of_SelectMany(self, parent, selection):
         r"""
         seq.SelectMany(x: f(x)).Select(y: g(y))
@@ -479,15 +458,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         sub = s.value
         assert isinstance(sub, (str, int))
         return self.visit_Subscript_Dict_with_value(v, sub)
-
-    def visit_Subscript_Dict_with_value(self, v: ast.Dict, s: Union[str, int]):
-        "Do the lookup for the dict"
-        for index, value in enumerate(v.keys):
-            assert isinstance(value, ast.Constant)
-            if value.value == s:
-                return copy.deepcopy(v.values[index])
-
-        return ast.Subscript(v, s, ast.Load())  # type: ignore
 
     def visit_Subscript_Of_First(self, first: ast.expr, s):
         """
