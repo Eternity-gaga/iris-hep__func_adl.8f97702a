@@ -82,7 +82,7 @@ def lambda_unwrap(lam: ast.AST) -> ast.Lambda:
 
 def lambda_args(lam: Union[ast.Module, ast.Lambda]) -> ast.arguments:
     "Return the arguments of a lambda, no matter what form the lambda is in."
-    return lambda_unwrap(lam).args
+    return lambda_unwrap(lam).body
 
 
 def lambda_body(lam: Union[ast.Lambda, ast.Module]) -> ast.expr:
