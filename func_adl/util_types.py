@@ -205,12 +205,12 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             # We can't find the method!
             return None
         if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
             if found_method == m:
                 found_obj = c
             else:
                 return (found_obj, found_method)  # type: ignore
+        else:
+            found_obj = c
+            found_method = m
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
