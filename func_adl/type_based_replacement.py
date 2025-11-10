@@ -589,7 +589,7 @@ def remap_by_types(
             Returns:
                 ast.AST: The updated (or not) ast.
             """
-            for base_obj in [obj_type, call_method]:
+            for base_obj in [call_method, obj_type]:
                 attr = getattr(base_obj, "_func_adl_type_info", None)
                 if attr is not None:
                     r_stream, node = attr(self.stream, node)
