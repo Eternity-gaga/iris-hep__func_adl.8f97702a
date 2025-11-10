@@ -219,7 +219,7 @@ class ObjectStreamInternalMethods(ObjectStream[StreamItem]):
     """
 
     def __init__(self, a: ast.AST, item_type: Union[Type, object]):
-        super().__init__(a, item_type)  # type: ignore
+        super().__init__(a, item_type)
 
     @property
     def item_type(self) -> Type:
