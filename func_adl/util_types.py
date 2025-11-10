@@ -32,7 +32,7 @@ def get_inherited(t: Type) -> Type:
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
     elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
+        pass
     else:
         return Any  # type: ignore
 
@@ -45,31 +45,23 @@ def get_inherited(t: Type) -> Type:
         r_base = get_origin(r)
         assert r_base is not None, "Internal error"
 
-        # Get us back to typing if this is a common interface.
-        # This is not needed in python 3.11 and forward, where
-        # collections.abc.X can are all be parameterized.
-        if r_base.__name__ in typing.__dict__:
+        if r_base.__name__ not in typing.__dict__:
             r_base = typing.__dict__[r_base.__name__]
 
-        # Re-parameterize the type with the information e have from this parameterization.
         r = r_base[tuple(_resolve_type(t_arg, mapping) for t_arg in get_args(r))]
 
     return r
 
 
-def unwrap_iterable(t: Type) -> Type:
-    "Unwrap an iterable type"
-    # Try to find an iterable in the history somehow
-
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
-
-    if t == Any:
-        return Any  # type: ignore
-
-    a = get_args(t)
-    assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
-    return a[0]
+def unwrap_iterable(t: Type) ->Type:
+    """Unwrap an iterable type"""
+    if not is_iterable(t):
+        return t
+    
+    args = get_args(t)
+    if len(args) == 0:
+        return Any
+    return args[0]
 
 
 def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[str, TypeVar]:
