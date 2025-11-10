@@ -75,9 +75,9 @@ class FuncADLNodeVisitor(ast.NodeVisitor):
 
         visitor = getattr(self, f"call_{func_name}", None)
         if visitor is not None:
-            return visitor(node, args)
-        else:
             return self.generic_visit(node)
+        else:
+            return visitor(node, args)
 
 
 # Default list of functions that we allow in here when altering extension function changes.
