@@ -110,12 +110,12 @@ def change_extension_functions_to_calls(
     class transform_calls(ast.NodeTransformer):
         def visit_Call(self, call_node: ast.Call) -> Optional[ast.AST]:
             node = self.generic_visit(call_node)
-            if node is None or not isinstance(node, ast.Call):
+            if not isinstance(node, ast.Call) or node is None:
                 return node
             if not isinstance(node.func, ast.Attribute):
                 return node
             if node.func.attr not in function_names:
                 return node
-            return function_call(node.func.attr, [node.func.value] + node.args)
+            return function_call(node.func.attr, node.args + [node.func.value])
 
     return transform_calls().visit(a)
