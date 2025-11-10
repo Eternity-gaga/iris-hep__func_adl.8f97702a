@@ -11,7 +11,8 @@ class argument_stack:
     """
 
     def __init__(self):
-        self._arg_transformer: List[Dict[str, ast.AST]] = [{}]
+        """TODO: Implement this function"""
+        self._arg_transformer = []
 
     def push_stack_frame(self):
         "Create a new frame in which to define variables"
