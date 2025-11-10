@@ -199,7 +199,7 @@ class ObjectStream(Generic[T]):
             ObjectStream: A new stream, of the same type and contents, but with metadata added.
         """
         return self.clone_with_new_ast(
-            function_call("MetaData", [self._q_ast, as_ast(metadata)]), self.item_type
+            function_call("MetaData", [self._q_ast, as_ast({k: str(v) for k, v in metadata.items()})]), self.item_type
         )
 
     def QMetaData(self, metadata: Dict[str, Any]) -> ObjectStream[T]:
