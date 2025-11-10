@@ -34,13 +34,9 @@ def as_ast(p_var: Any) -> ast.expr:
         the result will be an AST node of type ast.List.
 
     """
-    # If we are dealing with a string, we have to special case this.
     if isinstance(p_var, str):
         p_var = f"'{p_var}'"
     a = ast.parse(str(p_var))
-
-    # Life out the thing inside the expression.
-    # assert isinstance(a.body[0], ast.Expr)
     b = a.body[0]
     assert isinstance(b, ast.Expr)
     return b.value
