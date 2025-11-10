@@ -64,8 +64,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                     keywords=[],
                 )
 
-                # In case we have chained comprehensions
-                lambda_body = a
             return a
 
         def visit_ListComp(self, node: ast.ListComp) -> Any:
