@@ -974,9 +974,6 @@ def reset_global_functions():
 
     Generally only used between tests.
     """
-    global _global_functions, _g_collection_classes, _g_parameterized_callbacks
-    _global_functions = {}
+    global _global_functions
+    _global_functions.clear()
     _load_default_global_functions()
-    _g_collection_classes = {}
-    _load_g_collection_classes()
-    _g_parameterized_callbacks = {}
