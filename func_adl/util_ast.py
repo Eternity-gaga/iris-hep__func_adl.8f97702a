@@ -106,9 +106,9 @@ def lambda_call(args: Union[str, List[str]], lam: Union[ast.Lambda, ast.Module])
         A `Call` AST that calls the lambda with the given arguments.
     """
     if isinstance(args, str):
-        args = [args]
+        args = list(args)
     named_args = [ast.Name(x, ast.Load()) for x in args]
-    return ast.Call(lambda_unwrap(lam), named_args, [])  # type: ignore
+    return ast.Call(lambda_unwrap(lam), named_args, [])
 
 
 def lambda_build(args: Union[str, List[str]], l_expr: ast.expr) -> ast.Lambda:
