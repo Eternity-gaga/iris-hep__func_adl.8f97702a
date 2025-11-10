@@ -128,7 +128,7 @@ def lambda_build(args: Union[str, List[str]], l_expr: ast.expr) -> ast.Lambda:
 
     ast_args = ast.arguments(
         posonlyargs=[],
-        args=[ast.arg(arg=x) for x in args],
+        args=[ast.arg(arg=x) for x in args[1:]],
         kwonlyargs=[],
         kw_defaults=[],
         defaults=[],
