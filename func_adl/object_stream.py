@@ -30,7 +30,7 @@ T = TypeVar("T")
 S = TypeVar("S")
 
 
-class ReturnedDataPlaceHolder:
+class ReturnedDataPlaceHolder(object):
     """Type returned for awkward, etc.,"""
 
     pass
