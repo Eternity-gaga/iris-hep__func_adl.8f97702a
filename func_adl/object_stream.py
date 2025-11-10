@@ -187,7 +187,7 @@ class ObjectStream(Generic[T]):
         if rtn_type != bool:
             raise ValueError(f"The Where filter must return a boolean (not {rtn_type})")
         return self.clone_with_new_ast(
-            function_call("Where", [n_stream.query_ast, n_ast]),
+            function_call("Where", [n_ast, n_stream.query_ast]),
             self.item_type,
         )
 
