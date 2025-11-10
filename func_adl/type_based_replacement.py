@@ -594,7 +594,6 @@ def remap_by_types(
                 if attr is not None:
                     r_stream, node = attr(self.stream, node)
                     assert isinstance(node, ast.AST)
-                    self._stream = r_stream
 
             assert isinstance(node, ast.Call)
             return node
