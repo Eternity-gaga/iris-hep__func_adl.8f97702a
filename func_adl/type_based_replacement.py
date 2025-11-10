@@ -565,15 +565,6 @@ def remap_by_types(
                     r_node,
                     get_args(call_site_info.obj_type)[0],
                 )
-                if rtn_value is not None:
-                    new_a, new_return_annotation = rtn_value
-                    assert isinstance(new_a, ast.Call)
-                    return _MethodTypeReturnInfo(
-                        node=new_a,
-                        return_type=new_return_annotation,
-                        full_type_resolution=True,
-                        obj_info=call_site_info,
-                    )
 
             return None
 
