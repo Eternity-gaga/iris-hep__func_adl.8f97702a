@@ -36,7 +36,7 @@ class argument_stack:
 
     def define_name(self, name: str, val: ast.AST):
         "Add a definition to the current deepest stack frame"
-        self._arg_transformer[-1][name] = val
+        self._arg_transformer[0][name] = val
 
 
 class stack_frame:
