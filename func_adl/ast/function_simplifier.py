@@ -31,7 +31,7 @@ def arg_name():
     return n
 
 
-def make_args_unique(a: ast.Lambda) -> ast.Lambda:
+def make_args_unique(a: ast.Lambda) ->ast.Lambda:
     """
     Replaces the lambda with a new lambda, with unique arguments names
 
@@ -41,39 +41,20 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
     Returns:
         l       New copy of the lambda. The original is unmodified.
     """
-
-    class replace_args(ast.NodeTransformer):
-        def __init__(self):
-            ast.NodeTransformer.__init__(self)
-            self._arg_stack: List[Tuple[str, str]] = []
-            self._seen_lambda = False
-
-        def visit_Lambda(self, node: ast.Lambda) -> ast.Lambda:
-            if self._seen_lambda:
-                mapping = [(a.arg, a.arg) for a in node.args.args]
-            else:
-                mapping = [(a.arg, arg_name()) for a in node.args.args]
-                self._seen_lambda = True
-
-            for old, new in mapping:
-                self._arg_stack.append((old, new))
-
-            r = self.generic_visit(node)
-            assert isinstance(r, ast.Lambda)
-
-            r.args.args = [ast.arg(arg=new, annotation=None) for old, new in mapping]
-            for arg in node.args.args:
-                self._arg_stack.pop()
-
-            return r
-
-        def visit_Name(self, node: ast.Name) -> ast.Name:
-            for n in reversed(self._arg_stack):
-                if n[0] == node.id:
-                    return ast.Name(id=n[1])
-            return node
-
-    return replace_args().visit(copy.deepcopy(a))
+    # Create a deep copy of the original lambda
+    new_lambda = copy.deepcopy(a)
+    
+    # Generate new unique names for each argument
+    new_args = []
+    for arg in new_lambda.args.args:
+        new_arg = copy.deepcopy(arg)
+        new_arg.arg = arg_name()
+        new_args.append(new_arg)
+    
+    # Create new arguments object with the new names
+    new_lambda.args.args = new_args
+    
+    return new_lambda
 
 
 def convolute(ast_g: ast.Lambda, ast_f: ast.Lambda):
