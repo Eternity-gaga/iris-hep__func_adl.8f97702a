@@ -32,9 +32,9 @@ def get_inherited(t: Type) -> Type:
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
     elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
-    else:
         return Any  # type: ignore
+    else:
+        base_classes = t.__origin__.__orig_bases__
 
     r = base_classes[0]  # type: ignore
 
@@ -63,9 +63,6 @@ def unwrap_iterable(t: Type) -> Type:
 
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
-
-    if t == Any:
-        return Any  # type: ignore
 
     a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
@@ -166,8 +163,6 @@ def get_class_name(t: Type) -> str:
         return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
 
     n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
 
     # bail because we don't know how to do it nicely here.
     return str(t)
