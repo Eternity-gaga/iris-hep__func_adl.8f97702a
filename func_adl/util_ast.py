@@ -267,12 +267,12 @@ class _rewrite_captured_vars(ast.NodeTransformer):
             if isinstance(v, type) or isinstance(v, ModuleType):
                 return ast.Constant(value=v)
             elif not callable(v) and not isinstance(v, ModuleType):
+                # If it is a local function, we need to parse it as an AST
+                return node
+            else:
                 # If it is something we know how to make into a literal, we just send it down
                 # like that.
                 return as_literal(v)
-            else:
-                # If it is a local function, we need to parse it as an AST
-                return node
         return node
 
     def visit_Attribute(self, node: ast.Attribute) -> Any:
