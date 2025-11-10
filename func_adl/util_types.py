@@ -29,12 +29,6 @@ def get_inherited(t: Type) -> Type:
     Returns:
         Type: The type for an inherited class, or `Any` if none can be found
     """
-    if hasattr(t, "__orig_bases__"):
-        base_classes = getattr(t, "__orig_bases__", None)
-    elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
-    else:
-        return Any  # type: ignore
 
     r = base_classes[0]  # type: ignore
 
@@ -187,23 +181,20 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
     if class_object is Any:
         return None
 
-    # Check for templated classes
-    # TODO: Use inspect.getmro
     if not hasattr(class_object, "__mro__"):
         class_object = get_origin(class_object)  # type: ignore
 
-    # Walk the resolution hierarchy to find the method
     found_obj = None
     found_method = None
     for c in inspect.getmro(class_object):
         m = getattr(c, method_name, None)
         if found_method is None and m is None:
-            # We can't find the method!
             return None
+        if m is None:
+            continue
         if found_method is None:
             found_obj = c
             found_method = m
@@ -213,4 +204,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
