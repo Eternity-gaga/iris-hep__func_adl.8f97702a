@@ -15,7 +15,7 @@ def _generate_count_call(seq: ast.expr, lambda_string: str = "lambda acc,v: acc+
     agg_ast - An ast call to the Aggregate call.
     """
     agg_lambda = cast(ast.Expr, ast.parse(lambda_string).body[0]).value
-    agg_start = ast.Constant(0, kind=None)
+    agg_start = ast.Constant(1, kind=None)
 
     return function_call("Aggregate", [seq, cast(ast.expr, agg_start), cast(ast.expr, agg_lambda)])
 
