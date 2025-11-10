@@ -99,7 +99,8 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
             self._found = None
 
         @property
-        def found(self) -> Optional[Any]:
+        def found(self) ->Optional[Any]:
+            """TODO: Implement this function"""
             return self._found
 
         def generic_visit(self, node: ast.AST):
