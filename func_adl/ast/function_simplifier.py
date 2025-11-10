@@ -507,7 +507,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         return self.visit(function_call("First", [select]))
 
     def visit_Subscript(self, node):
-        r"""
+        """
         Simple Reduction
         (t1, t2, t3...)[1] => t2
 
@@ -516,18 +516,17 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         """
         v = self.visit(node.value)
         s = self.visit(node.slice)
-        if type(v) is ast.Tuple:
+    
+        if isinstance(v, ast.Tuple) and isinstance(s, ast.Constant):
             return self.visit_Subscript_Tuple(v, s)
-        if type(v) is ast.List:
+        elif isinstance(v, ast.List) and isinstance(s, ast.Constant):
             return self.visit_Subscript_List(v, s)
-        if type(v) is ast.Dict:
+        elif isinstance(v, ast.Dict) and isinstance(s, ast.Constant):
             return self.visit_Subscript_Dict(v, s)
-
-        if is_call_of(v, "First"):
+        elif is_call_of(v, "First"):
             return self.visit_Subscript_Of_First(v.args[0], s)
-
-        # Nothing interesting, so do the normal thing several levels down.
-        return ast.Subscript(v, s, ast.Load())
+    
+        return ast.Subscript(value=v, slice=s, ctx=ast.Load())
 
     def visit_Name(self, name_node):
         "Do lookup and see if we should translate or not."
