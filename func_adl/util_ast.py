@@ -168,7 +168,7 @@ def lambda_assure(east: ast.AST, nargs: Optional[int] = None):
         east:        python expression ast (module ast)
         nargs:      number of args it is required to have. If None, no check is done.
     """
-    if not lambda_test(east, nargs):
+    if nargs is None or not lambda_test(east, nargs):
         raise Exception(
             "Expression AST is not a lambda function with the right number of arguments"
         )
