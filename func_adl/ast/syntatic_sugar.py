@@ -37,7 +37,7 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                 ast.AST: The reformed ast (untouched if no expression detected)
             """
             a = node
-            for c in reversed(generators):
+            for c in generators:
                 target = c.target
                 if not isinstance(target, ast.Name):
                     raise ValueError(
