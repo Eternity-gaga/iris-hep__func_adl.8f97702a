@@ -11,7 +11,7 @@ class argument_stack:
     """
 
     def __init__(self):
-        self._arg_transformer: List[Dict[str, ast.AST]] = [{}]
+        self._arg_transformer: List[Dict[str, ast.AST]] = []
 
     def push_stack_frame(self):
         "Create a new frame in which to define variables"
