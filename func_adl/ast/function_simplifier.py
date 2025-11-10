@@ -124,7 +124,7 @@ def _is_method_call_on_first(node: ast.Call):
     return True
 
 
-class simplify_chained_calls(FuncADLNodeTransformer):
+class simplify_chained_calls():
     """
     In order to cleanly evaluate things like tuples (which should not show up at the back end),
     we must move around various functions, evaluate others, etc., where we can. This AST
