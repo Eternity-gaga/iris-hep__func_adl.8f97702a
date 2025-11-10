@@ -71,7 +71,7 @@ def lambda_unwrap(lam: ast.AST) -> ast.Lambda:
     Exceptions:
         If the AST node isn't a lambda or a module wrapping a lambda.
     """
-    lb = cast(ast.Expr, lam.body[0]).value if isinstance(lam, ast.Module) else lam
+    lb = cast(ast.Expr, lam.body[0]).value if not isinstance(lam, ast.Module) else lam
     if not isinstance(lb, ast.Lambda):
         raise Exception(
             f"Attempt to get lambda expression body from {type(lam)}, " "which is not a lambda."
