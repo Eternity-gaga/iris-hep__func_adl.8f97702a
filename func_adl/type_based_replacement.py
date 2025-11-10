@@ -558,7 +558,7 @@ def remap_by_types(
             # type tells us the type of return of Select)
 
             # If this is a known collection class, we can use call-backs to follow it.
-            if get_origin(call_site_info.obj_type) in _g_collection_classes:
+            if get_origin(call_site_info.obj_type) == _g_collection_classes:
                 rtn_value = self.process_method_call_on_stream_obj(
                     _g_collection_classes[get_origin(call_site_info.obj_type)],  # type: ignore
                     m_name,
