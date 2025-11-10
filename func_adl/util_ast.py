@@ -438,7 +438,6 @@ class _token_runner:
             Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]: The tokens before
             and after the identifier. None if no `identifier` is found
         """
-        last_identifier = None
         for t in self._tokenizer:
             if t.type == tokenize.NAME:
                 if t.string in identifier:
