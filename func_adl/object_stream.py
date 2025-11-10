@@ -234,11 +234,11 @@ class ObjectStream(Generic[T]):
 
         base_ast = self.query_ast
         if len(q_metadata) > 0:
+            return self.clone_with_new_ast(base_ast, self.item_type)
+        else:
             new_self = self.clone_with_new_ast(copy.copy(base_ast), self.item_type)
             new_self.query_ast._q_metadata = q_metadata  # type: ignore
             return new_self
-        else:
-            return self.clone_with_new_ast(base_ast, self.item_type)
 
     def AsPandasDF(
         self, columns: Union[str, List[str]] = []
