@@ -341,10 +341,9 @@ class ObjectStream(Generic[T]):
 
     as_parquet = AsParquetFiles
 
-    def AsAwkwardArray(
-        self, columns: Union[str, List[str]] = []
-    ) -> ObjectStream[ReturnedDataPlaceHolder]:
-        r"""
+    def AsAwkwardArray(self, columns: Union[str, List[str]]=[]) ->ObjectStream[
+        ReturnedDataPlaceHolder]:
+        """
         Return a pandas stream that contains one item, an `awkward` array, or dictionary of
         `awkward` arrays. This `awkward` will contain all the data fed to it.
 
