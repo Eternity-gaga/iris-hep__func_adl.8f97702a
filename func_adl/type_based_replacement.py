@@ -591,10 +591,6 @@ def remap_by_types(
             """
             for base_obj in [obj_type, call_method]:
                 attr = getattr(base_obj, "_func_adl_type_info", None)
-                if attr is not None:
-                    r_stream, node = attr(self.stream, node)
-                    assert isinstance(node, ast.AST)
-                    self._stream = r_stream
 
             assert isinstance(node, ast.Call)
             return node
