@@ -530,8 +530,11 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         return ast.Subscript(v, s, ast.Load())
 
     def visit_Name(self, name_node):
-        "Do lookup and see if we should translate or not."
-        return self._arg_stack.lookup_name(name_node.id, default=name_node)
+        """Do lookup and see if we should translate or not."""
+        replacement = self._arg_stack.lookup_name(name_node.id)
+        if replacement is not None:
+            return ast.Name(id=replacement, ctx=ast.Load())
+        return name_node
 
     def visit_Attribute_Of_First(self, first: ast.expr, attr: str):
         """
