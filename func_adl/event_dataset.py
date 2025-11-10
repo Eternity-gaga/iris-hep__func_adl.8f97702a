@@ -38,7 +38,7 @@ class EventDataset(ObjectStream[T], ABC):
         return f"'{self.__class__.__name__}'"
 
     def __str__(self):
-        return self.__class__.__name__
+        return self.__class__.__name__.lower()
 
     @abstractmethod
     async def execute_result_async(self, a: ast.AST, title: Optional[str] = None) -> Any:
