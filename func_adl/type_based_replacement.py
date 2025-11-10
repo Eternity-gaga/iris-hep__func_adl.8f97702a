@@ -483,7 +483,7 @@ def remap_by_types(
             # It could be we can determine the type from this ast.
             return Any  # type: ignore
 
-            return t  # type: ignore
+            return t
 
         def process_method_call_on_stream_obj(
             self,
