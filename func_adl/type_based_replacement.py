@@ -949,9 +949,8 @@ def remap_by_types(
     return tt.stream, r_a, tt.lookup_type(a)
 
 
-def remap_from_lambda(
-    o_stream: ObjectStream[T], l_func: ast.Lambda, known_types: Dict[str, Any]
-) -> Tuple[ObjectStream[T], ast.Lambda, Type]:
+def remap_from_lambda(o_stream: ObjectStream[T], l_func: ast.Lambda,
+    known_types: Dict[str, Any]) ->Tuple[ObjectStream[T], ast.Lambda, Type]:
     """Helper function that will translate the contents of lambda
     function with inline methods and special functions.
 
@@ -960,13 +959,18 @@ def remap_from_lambda(
         ast.AST: Updated stream and lambda function
         Type: Return type of the lambda function, Any if not known.
     """
-    assert len(l_func.args.args) == 1
-    orig_type = o_stream.item_type
-    var_name = l_func.args.args[0].arg
-    stream, new_body, return_type = remap_by_types(
-        o_stream, {var_name: orig_type} | known_types, l_func.body
-    )
-    return stream, ast.Lambda(l_func.args, new_body), return_type  # type: ignore
+    # Add the lambda argument to the known types
+    lambda_arg = l_func.args.args[0].arg
+    var_type_mapping = {lambda_arg: o_stream.item_type}
+    var_type_mapping.update(known_types)
+
+    # Process the lambda body
+    new_stream, new_body, return_type = remap_by_types(o_stream, var_type_mapping, l_func.body)
+
+    # Create a new lambda with the processed body
+    new_lambda = ast.Lambda(args=l_func.args, body=new_body)
+
+    return new_stream, new_lambda, return_type
 
 
 def reset_global_functions():
