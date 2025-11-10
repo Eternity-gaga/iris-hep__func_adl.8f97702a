@@ -608,8 +608,16 @@ def _parse_source_for_lambda(
                     f"Internal Error - Found no lambda in arguments to {caller_name}!"
                 )
 
-        def lambda_arg_list(lda: ast.Lambda) -> List[str]:
-            return [a.arg for a in lda.args.args]
+        def lambda_arg_list(lda: ast.Lambda) ->List[str]:
+            """Return the list of argument names for a lambda function.
+    
+            Args:
+                lda: The lambda AST node to extract arguments from
+        
+            Returns:
+                List of argument names as strings
+            """
+            return [arg.arg for arg in lda.args.args]
 
         caller_arg_list = inspect.getfullargspec(ast_source).args
         good_lambdas = [
