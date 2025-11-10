@@ -748,11 +748,6 @@ def remap_by_types(
             # Fetch property, make sure it has info attached to it
             prop = getattr(obj_type, attr_name)
             callback_info = _g_parameterized_callbacks.get(prop, None)
-            if callback_info is None:
-                raise ValueError(
-                    f'Property "{obj_type}{attr_name}" was not decorated with '
-                    "func_adl_parameterize d_call. Malformed object or usage."
-                )
 
             # Get the parameters from the subscript
             parameters = ast.literal_eval(slice)
