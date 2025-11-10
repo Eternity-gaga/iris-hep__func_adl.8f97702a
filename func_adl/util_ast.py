@@ -439,13 +439,6 @@ class _token_runner:
             and after the identifier. None if no `identifier` is found
         """
         last_identifier = None
-        for t in self._tokenizer:
-            if t.type == tokenize.NAME:
-                if t.string in identifier:
-                    return last_identifier, t
-                last_identifier = t
-            if t.type == tokenize.NEWLINE and not can_encounter_newline:
-                break
         return None, None
 
     def tokens_till(
