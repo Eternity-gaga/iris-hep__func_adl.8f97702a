@@ -226,7 +226,7 @@ class ObjectStreamInternalMethods(ObjectStream[StreamItem]):
         return self._item_type
 
     def First(self) -> StreamItem:
-        return self.item_type  # type: ignore
+        return self.item_type
 
     def Count(self) -> int: ...  # noqa
 
