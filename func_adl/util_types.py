@@ -57,19 +57,15 @@ def get_inherited(t: Type) -> Type:
     return r
 
 
-def unwrap_iterable(t: Type) -> Type:
-    "Unwrap an iterable type"
-    # Try to find an iterable in the history somehow
-
-    while (t is not Any) and (not _is_iterable_direct(t)):
-        t = get_inherited(t)
-
-    if t == Any:
-        return Any  # type: ignore
-
-    a = get_args(t)
-    assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
-    return a[0]
+def unwrap_iterable(t: Type) ->Type:
+    """Unwrap an iterable type"""
+    if not is_iterable(t):
+        return t
+    
+    args = get_args(t)
+    if len(args) == 0:
+        return Any
+    return args[0]
 
 
 def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[str, TypeVar]:
