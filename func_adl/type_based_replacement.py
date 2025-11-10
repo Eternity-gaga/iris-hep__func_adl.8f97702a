@@ -719,14 +719,8 @@ def remap_by_types(
 
                 # See if someone wants to process the call
                 if func_info.processor_function is not None:
-                    r_stream, r_node = func_info.processor_function(self.stream, r_node)
                     assert isinstance(r_node, ast.AST)
                     self._stream = r_stream
-
-                # And if we have a return annotation, then we should record it!
-                # We do it this late because we might be changing the `r_node`
-                # value above!
-                self._found_types[r_node] = return_annotation
                 self._found_types[node] = return_annotation
 
                 return r_node
