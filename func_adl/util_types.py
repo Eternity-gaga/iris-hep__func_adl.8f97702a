@@ -95,9 +95,6 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
             return build_type_dict_from_type(get_inherited(t), at_class)
         except TypeError as e:
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
-
-    for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
     return d
 
 
@@ -173,7 +170,8 @@ def get_class_name(t: Type) -> str:
     return str(t)
 
 
-def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple[Type, Any]]:
+def get_method_and_class(class_object: Type, method_name: str) ->Optional[Tuple
+    [Type, Any]]:
     """Finds a method in the inheritance hierarchy of a class object, and returns the
     class object where the method is defined, and the method object. If there is no such
     method it returns None.
@@ -187,30 +185,9 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
-    if class_object is Any:
-        return None
-
-    # Check for templated classes
-    # TODO: Use inspect.getmro
-    if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
-
-    # Walk the resolution hierarchy to find the method
-    found_obj = None
-    found_method = None
-    for c in inspect.getmro(class_object):
-        m = getattr(c, method_name, None)
-        if found_method is None and m is None:
-            # We can't find the method!
-            return None
-        if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
-            if found_method == m:
-                found_obj = c
-            else:
-                return (found_obj, found_method)  # type: ignore
-
-    return (found_obj, found_method)  # type: ignore
+    for cls in inspect.getmro(class_object):
+        if hasattr(cls, method_name):
+            method = getattr(cls, method_name)
+            if callable(method):
+                return (cls, method)
+    return None

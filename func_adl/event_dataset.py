@@ -46,7 +46,7 @@ class EventDataset(ObjectStream[T], ABC):
         Override in your sub-class. The infrastructure will call this to render the result
         "locally", or as requested by the AST.
         """
-        pass  # pragma: no cover
+        pass
 
 
 def find_EventDataset(a: ast.AST) -> ast.Call:
