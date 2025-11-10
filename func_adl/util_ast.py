@@ -388,7 +388,8 @@ class _line_string_reader:
             initial_line (int): The next line to be read
         """
         self._lines = lines
-        self._current_line = initial_line
+        # Convert to 0-based index and set to one before since we increment first
+        self._current_line = initial_line - 1
 
     def readline(self) -> str:
         """Read the next line from the array. If we are off the
