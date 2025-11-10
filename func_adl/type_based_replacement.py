@@ -300,8 +300,6 @@ def func_adl_parameterized_call(
     """
 
     def decorator(c: TProp) -> TProp:
-        if not isinstance(c, property):
-            raise ValueError(f"Parameterized methods must start with proper definition ({c})")
         _g_parameterized_callbacks[c] = PropertyCallbackInfo(cb)
         return c
 
