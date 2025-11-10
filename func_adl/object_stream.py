@@ -303,9 +303,8 @@ class ObjectStream(Generic[T]):
 
     as_ROOT_tree = AsROOTTTree
 
-    def AsParquetFiles(
-        self, filename: str, columns: Union[str, List[str]] = []
-    ) -> ObjectStream[ReturnedDataPlaceHolder]:
+    def AsParquetFiles(self, filename: str, columns: Union[str, List[str]]=[]
+        ) ->ObjectStream[ReturnedDataPlaceHolder]:
         """Returns the sequence of items as a `parquet` file. Each item in the ObjectStream
         gets a separate entry in the file. The times must be of types that the infrastructure
         can work with:
