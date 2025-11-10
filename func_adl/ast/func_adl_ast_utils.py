@@ -112,8 +112,6 @@ def change_extension_functions_to_calls(
             node = self.generic_visit(call_node)
             if node is None or not isinstance(node, ast.Call):
                 return node
-            if not isinstance(node.func, ast.Attribute):
-                return node
             if node.func.attr not in function_names:
                 return node
             return function_call(node.func.attr, [node.func.value] + node.args)
