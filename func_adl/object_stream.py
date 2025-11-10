@@ -217,8 +217,6 @@ class ObjectStream(Generic[T]):
             ObjectStream[T]: The object stream, with metadata attached
         """
         from .ast.meta_data import lookup_query_metadata
-
-        q_metadata = {}
         for k, v in metadata.items():
             found_md = lookup_query_metadata(self, k)
             add_md = False
@@ -230,7 +228,7 @@ class ObjectStream(Generic[T]):
                 )
                 add_md = True
             if add_md:
-                q_metadata[k] = v  # type: ignore
+                pass
 
         base_ast = self.query_ast
         if len(q_metadata) > 0:
