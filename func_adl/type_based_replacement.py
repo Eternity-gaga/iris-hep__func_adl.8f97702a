@@ -801,7 +801,6 @@ def remap_by_types(
 
         def visit_Lambda(self, node: ast.Lambda) -> Any:
             "Prevent looking into a lambda until we actually call it"
-            self._found_types[node] = Callable
             return node
 
         def visit_UnaryOp(self, node: ast.UnaryOp) -> Any:
