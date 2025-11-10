@@ -415,7 +415,7 @@ class _MethodObjectCandidate:
 
     # The object the method is defined on
     # In case of inheritance this is different than above
-    method_class: type
+    method_class: object
 
     # The method itself
     method: Callable
