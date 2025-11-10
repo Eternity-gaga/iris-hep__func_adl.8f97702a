@@ -258,23 +258,6 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         self._lookup_dict.update(cv.globals)
         self._ignore_stack = []
 
-    def visit_Name(self, node: ast.Name) -> Any:
-        if self.is_arg(node.id):
-            return node
-
-        if node.id in self._lookup_dict:
-            v = self._lookup_dict[node.id]
-            if isinstance(v, type) or isinstance(v, ModuleType):
-                return ast.Constant(value=v)
-            elif not callable(v) and not isinstance(v, ModuleType):
-                # If it is something we know how to make into a literal, we just send it down
-                # like that.
-                return as_literal(v)
-            else:
-                # If it is a local function, we need to parse it as an AST
-                return node
-        return node
-
     def visit_Attribute(self, node: ast.Attribute) -> Any:
         """If the value comes back as a class or other object that python
         can do a lookup for, see if the `attr` is in there, and resolve it.
