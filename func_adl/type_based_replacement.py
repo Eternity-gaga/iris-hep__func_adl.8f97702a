@@ -378,10 +378,13 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
             self._new_copy = None
 
         @property
-        def redone_ast(self) -> ast.Call:
+        def redone_ast(self) ->ast.Call:
+            """Return the reconstructed AST call node after modifications.
+    
+            If no modifications were made, returns the original AST.
+            """
             if self._new_copy is not None:
                 return self._new_copy
-            assert self._old_copy is not None
             return self._old_copy
 
         def _update_copy(self):
