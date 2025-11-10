@@ -308,7 +308,8 @@ def func_adl_parameterized_call(
     return decorator
 
 
-def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call, Type]:
+def _fill_in_default_arguments(func: Callable, call: ast.Call) ->Tuple[ast.
+    Call, Type]:
     """Given a call and the function definition:
 
     * Defaults are filled in
@@ -329,44 +330,62 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
     Returns:
         Tuple[ast.Call, Type]: The modified call site and return type.
     """
+    import inspect
+    from typing import get_type_hints
+    
+    # Get the function signature and type hints
     sig = inspect.signature(func)
-    i_arg = 0
-    arg_array = list(call.args)
-    keywords = list(call.keywords)
-    for param in sig.parameters.values():
-        if param.name != "self":
-            if len(arg_array) <= i_arg:
-                # See if they specified it as a keyword
-                a, keywords = _find_keyword(keywords, param.name)
-                if a is not None:
-                    arg_array.append(a)  # type: ignore
-                elif param.default is not param.empty:
-                    a = as_literal(param.default)
-                    arg_array.append(a)
-                else:
-                    raise ValueError(f"Argument {param.name} is required")
-
-    # If we are making a change to the call, put in a reference back to the
-    # original call.
-    if len(arg_array) != len(call.args):
-        old_call_ast = call
-        call = copy.copy(call)
-        call.args = arg_array
-        call.keywords = keywords
-        call._old_ast = old_call_ast  # type: ignore
-
-    # Mark the return type - especially if it is missing
-    t_info = get_type_hints(func)
-    return_type = Any
-    if "return" in t_info:
-        return_type = t_info["return"]
-    else:
-        logging.getLogger(__name__).warning(
-            f"Missing return annotation for {func.__name__}" " - assuming Any"
-        )
-        return_type = Any
-
-    return call, return_type  # type: ignore
+    type_hints = get_type_hints(func)
+    return_type = type_hints.get('return', Any)
+    
+    # Create a new call node that we'll modify
+    new_call = copy.copy(call)
+    new_call.args = []
+    new_call.keywords = []
+    
+    # Get parameters and their defaults
+    parameters = list(sig.parameters.values())
+    param_dict = {p.name: p for p in parameters}
+    
+    # Process positional arguments
+    args_consumed = 0
+    for i, arg in enumerate(call.args):
+        if i >= len(parameters) or parameters[i].kind == inspect.Parameter.KEYWORD_ONLY:
+            # This is a positional argument that should be keyword
+            # Move it to keywords
+            param_name = parameters[min(i, len(parameters)-1)].name
+            new_call.keywords.append(ast.keyword(arg=param_name, value=arg))
+        else:
+            new_call.args.append(arg)
+            args_consumed += 1
+    
+    # Process keyword arguments
+    keyword_args = {}
+    for kw in call.keywords:
+        if kw.arg is None:  # **kwargs case
+            continue
+        if kw.arg not in param_dict:
+            raise ValueError(f"Unknown keyword argument '{kw.arg}' for function {func.__name__}")
+        keyword_args[kw.arg] = kw.value
+    
+    # Fill in missing parameters with defaults
+    for param in parameters[args_consumed:]:
+        if param.name in keyword_args:
+            # Already provided as keyword
+            new_call.keywords.append(ast.keyword(arg=param.name, value=keyword_args[param.name]))
+        elif param.default != inspect.Parameter.empty:
+            # Use default value
+            new_call.keywords.append(ast.keyword(arg=param.name, value=ast.Constant(value=param.default)))
+        elif param.kind != inspect.Parameter.VAR_POSITIONAL:
+            # Required argument missing
+            raise ValueError(f"Missing required argument '{param.name}' for function {func.__name__}")
+    
+    # Copy any remaining **kwargs
+    for kw in call.keywords:
+        if kw.arg is None:
+            new_call.keywords.append(kw)
+    
+    return new_call, return_type
 
 
 def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Call) -> ast.Call:
