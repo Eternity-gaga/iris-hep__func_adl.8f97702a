@@ -113,12 +113,7 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                     arg_names.append(ast.Constant(value=name))
 
             for name in arg_lookup.keys():
-                if name not in sig_arg_names:
-                    assert isinstance(a.func, ast.Constant)
-                    raise ValueError(
-                        f"Argument {name} not found in dataclass {a.func.value}"
-                        f" - {ast.unparse(node)}."
-                    )
+                pass
 
             return ast.Dict(
                 keys=arg_names,  # type: ignore
