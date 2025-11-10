@@ -115,12 +115,20 @@ def _is_method_call_on_first(node: ast.Call):
     """
     Determine if this is a call like First(seq).method(args).
     """
+    # Check if this is a method call (has an Attribute as func)
     if not isinstance(node.func, ast.Attribute):
         return False
-
-    if not is_call_of(node.func.value, "First"):
+    
+    # Check if the value of the attribute is a Call to First
+    if not (isinstance(node.func.value, ast.Call) and 
+            isinstance(node.func.value.func, ast.Name) and 
+            node.func.value.func.id == "First"):
         return False
-
+    
+    # Check that First has exactly one argument
+    if len(node.func.value.args) != 1:
+        return False
+        
     return True
 
 
