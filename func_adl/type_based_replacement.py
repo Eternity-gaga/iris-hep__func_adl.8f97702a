@@ -840,6 +840,7 @@ def remap_by_types(
 
         def visit_Compare(self, node: ast.Compare) -> Any:
             t_node = self.generic_visit(node)
+            assert isinstance(t_node, ast.Compare)
             self._found_types[node] = bool
             self._found_types[t_node] = bool
             return t_node
