@@ -687,9 +687,6 @@ def scan_for_metadata(a: ast.AST, callback: Callable[[ast.arg], None]):
         def visit_Call(self, node: ast.Call):
             self.generic_visit(node)
 
-            if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
-                callback(node.args[1])  # type: ignore
-
     metadata_finder().visit(a)
 
 
