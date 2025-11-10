@@ -470,7 +470,7 @@ def remap_by_types(
 
         @property
         def stream(self) -> ObjectStream[S]:
-            return self._stream  # type: ignore
+            return self._stream.copy()
 
         def lookup_type(self, name: Union[str, object]) -> Type:
             "Return the type for a node, Any if we do not know about it"
