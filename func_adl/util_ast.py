@@ -275,7 +275,7 @@ class _rewrite_captured_vars(ast.NodeTransformer):
                 return node
         return node
 
-    def visit_Attribute(self, node: ast.Attribute) -> Any:
+    def visit_Attribute(self, node: ast.Attribute) ->Any:
         """If the value comes back as a class or other object that python
         can do a lookup for, see if the `attr` is in there, and resolve it.
 
@@ -285,18 +285,22 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         Returns:
             ast.expr: The resolved ast.Constant.
         """
-        # Translate the value via our usual process
+        # First visit the value part of the attribute
         value = self.visit(node.value)
-
-        # Now, if it comes back a constant, can we do a lookup to resolve it?
-        if hasattr(value, "value") and hasattr(value.value, node.attr):
-            new_value = getattr(value.value, node.attr)
-            # When 3.10 is not supported, replace with EnumType
-            if isinstance(value.value, Enum.__class__):
-                new_value = new_value.value
-            return ast.Constant(value=new_value)
-
-        # If we fail, then just move on.
+    
+        # If the value is a constant that we can look up attributes on
+        if isinstance(value, ast.Constant) and (isinstance(value.value, type) or 
+                                              isinstance(value.value, ModuleType)):
+            try:
+                # Try to get the attribute from the value
+                attr_value = getattr(value.value, node.attr)
+                # If it's a simple value we can represent as a constant
+                if isinstance(attr_value, g_legal_capture_types):
+                    return ast.Constant(value=attr_value)
+            except AttributeError:
+                pass
+    
+        # If we couldn't resolve it, return the original node
         return node
 
     def visit_Lambda(self, node: ast.Lambda) -> Any:
