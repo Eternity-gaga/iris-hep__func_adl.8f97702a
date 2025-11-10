@@ -311,7 +311,6 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         rewritten_call = cast(ast.Call, super().generic_visit(node))
         if isinstance(rewritten_call.func, ast.Constant) and not (
             is_dataclass(rewritten_call.func.value)
-            or hasattr(rewritten_call.func.value, "_fields")
         ):
             rewritten_call.func = old_func
 
