@@ -713,29 +713,6 @@ def remap_by_types(
             # Make reference copies that we'll populate as we go
             r_node = node
 
-            try:
-                # Deal with default arguments and the method signature
-                r_node, return_annotation = _fill_in_default_arguments(func_info.function, r_node)
-
-                # See if someone wants to process the call
-                if func_info.processor_function is not None:
-                    r_stream, r_node = func_info.processor_function(self.stream, r_node)
-                    assert isinstance(r_node, ast.AST)
-                    self._stream = r_stream
-
-                # And if we have a return annotation, then we should record it!
-                # We do it this late because we might be changing the `r_node`
-                # value above!
-                self._found_types[r_node] = return_annotation
-                self._found_types[node] = return_annotation
-
-                return r_node
-            except Exception as e:
-                raise ValueError(
-                    f"Error processing function call {node} on "
-                    f"function {func_info.function.__name__} ({str(e)})"
-                ) from e
-
         def process_parameterized_method_call(
             self,
             node: ast.Call,
