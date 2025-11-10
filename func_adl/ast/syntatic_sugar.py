@@ -98,7 +98,7 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             Returns:
                 ast.AST: The reformed AST as a dictionary
             """
-            if len(sig_arg_names) < (len(a.args) + len(a.keywords)):
+            if len(sig_arg_names) <= (len(a.args) + len(a.keywords)):
                 assert isinstance(a.func, ast.Constant)
                 raise ValueError(
                     f"Too many arguments for dataclass {a.func.value} - {ast.unparse(node)}."
