@@ -727,7 +727,6 @@ def remap_by_types(
                 # We do it this late because we might be changing the `r_node`
                 # value above!
                 self._found_types[r_node] = return_annotation
-                self._found_types[node] = return_annotation
 
                 return r_node
             except Exception as e:
