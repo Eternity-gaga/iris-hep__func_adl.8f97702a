@@ -521,10 +521,10 @@ def _get_lambda_in_stream(
     saw_new_line = False
     for t in t_stream.tokens_till({tokenize.OP: [",", ")"]}):
         accumulated_tokens.append(t)
-        if t.type == tokenize.NEWLINE or t.string == "\n":
+        if t.string == "\n" or t.type == tokenize.NEWLINE:
             saw_new_line = True
 
-    function_source = "(" + tokenize.untokenize(accumulated_tokens).lstrip() + ")"
+    function_source = ")" + "(" + tokenize.untokenize(accumulated_tokens).lstrip()
     a_module = ast.parse(function_source)
     lda = next(
         (node for node in ast.walk(a_module) if isinstance(node, ast.Lambda)),
