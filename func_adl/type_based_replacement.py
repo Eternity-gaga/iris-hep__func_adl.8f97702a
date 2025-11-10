@@ -864,33 +864,33 @@ def remap_by_types(
             self._found_types[t_node] = final_type
             return t_node
 
-        def visit_Subscript(self, node: ast.Subscript) -> Any:
+        def visit_Subscript(self, node: ast.Subscript) ->Any:
             t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Subscript)
-            if isinstance(t_node.value, ast.Tuple):
-                _slice = t_node.slice
-                if not isinstance(_slice, ast.Constant):
-                    raise ValueError(
-                        f"Slices must be indexable constants only - {ast.dump(_slice)} is not "
-                        "valid."
-                    )
-                index = _slice.value
-                if len(t_node.value.elts) <= index:
-                    raise ValueError(f"Index {index} out of range for {ast.dump(node.value)}")
-                self._found_types[node] = self.lookup_type(t_node.value.elts[index])
-                self._found_types[t_node] = self.lookup_type(t_node.value.elts[index])
-            elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
-                dc_types = get_type_hints(dc)
-                _slice = ast.literal_eval(t_node.slice)
-                if _slice not in dc_types:
-                    raise ValueError(
-                        f"Key {ast.unparse(t_node.slice)} not found in dataclass/dictionary {dc}"
-                    )
-                self._found_types[node] = dc_types[_slice]
+    
+            # Get type of the value being subscripted
+            value_type = self.lookup_type(t_node.value)
+    
+            # Handle different subscript cases
+            if is_iterable(value_type):
+                # For iterables, return the element type
+                element_type = unwrap_iterable(value_type)
+                self._found_types[node] = element_type
+                self._found_types[t_node] = element_type
+            elif isinstance(value_type, type) and hasattr(value_type, '__getitem__'):
+                # For other subscriptable types, try to get return type from __getitem__
+                try:
+                    return_type = get_type_hints(value_type.__getitem__).get('return', Any)
+                    self._found_types[node] = return_type
+                    self._found_types[t_node] = return_type
+                except (TypeError, AttributeError):
+                    self._found_types[node] = Any
+                    self._found_types[t_node] = Any
             else:
-                inner_type = unwrap_iterable(self.lookup_type(t_node.value))
-                self._found_types[node] = inner_type
-                self._found_types[t_node] = inner_type
+                # Default case - we don't know the type
+                self._found_types[node] = Any
+                self._found_types[t_node] = Any
+    
             return t_node
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
