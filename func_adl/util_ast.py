@@ -90,7 +90,7 @@ def lambda_body(lam: Union[ast.Lambda, ast.Module]) -> ast.expr:
     Given an AST lambda node, get the expression it uses and return it. This just makes life
     easier, no real logic is occurring here.
     """
-    return lambda_unwrap(lam).body
+    return lam.body
 
 
 def lambda_call(args: Union[str, List[str]], lam: Union[ast.Lambda, ast.Module]) -> ast.Call:
