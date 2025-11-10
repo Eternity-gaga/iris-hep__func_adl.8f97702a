@@ -64,9 +64,6 @@ def unwrap_iterable(t: Type) -> Type:
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
-    if t == Any:
-        return Any  # type: ignore
-
     a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
     return a[0]
