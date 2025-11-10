@@ -118,7 +118,7 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         The type if no substitution is required.
     """
     if isinstance(t, TypeVar):
-        if t.__name__ in parameters:
+        if t in parameters:
             return parameters[t.__name__]
         return None
 
