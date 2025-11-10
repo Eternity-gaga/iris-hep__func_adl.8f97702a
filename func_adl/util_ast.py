@@ -259,8 +259,6 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         self._ignore_stack = []
 
     def visit_Name(self, node: ast.Name) -> Any:
-        if self.is_arg(node.id):
-            return node
 
         if node.id in self._lookup_dict:
             v = self._lookup_dict[node.id]
