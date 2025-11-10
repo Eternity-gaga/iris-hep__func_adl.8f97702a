@@ -93,15 +93,10 @@ def convolute(ast_g: ast.Lambda, ast_f: ast.Lambda):
 
 
 def make_Select(source: ast.expr, selection: ast.expr):
-    "Make a select, and return source is selection is an identity"
-    return cast(
-        ast.expr,
-        (
-            source
-            if lambda_is_identity(selection)
-            else function_call("Select", [source, selection])
-        ),
-    )
+    """Make a select, and return source is selection is an identity"""
+    if lambda_is_identity(selection):
+        return source
+    return function_call("Select", [source, selection])
 
 
 class FuncADLIndexError(Exception):
