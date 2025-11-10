@@ -424,9 +424,8 @@ class _token_runner:
             _line_string_reader(self._source, self._initial_line).readline
         )
 
-    def find_identifier(
-        self, identifier: List[str], can_encounter_newline=True
-    ) -> Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]:
+    def find_identifier(self, identifier: List[str], can_encounter_newline=True
+        ) ->Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]:
         """Find the next instance of the identifier. Return the token
         before it, and the identifier token.
 
@@ -438,14 +437,18 @@ class _token_runner:
             Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]: The tokens before
             and after the identifier. None if no `identifier` is found
         """
-        last_identifier = None
-        for t in self._tokenizer:
-            if t.type == tokenize.NAME:
-                if t.string in identifier:
-                    return last_identifier, t
-                last_identifier = t
-            if t.type == tokenize.NEWLINE and not can_encounter_newline:
-                break
+        prev_token = None
+        for token in self._tokenizer:
+            # Skip newlines if we're not supposed to encounter them
+            if not can_encounter_newline and (token.type == tokenize.NEWLINE or token.string == "\n"):
+                return None, None
+            
+            # Check if current token matches any of our identifiers
+            if token.string in identifier:
+                return prev_token, token
+            
+            prev_token = token
+        
         return None, None
 
     def tokens_till(
