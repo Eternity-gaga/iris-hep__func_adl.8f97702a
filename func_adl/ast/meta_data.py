@@ -103,7 +103,6 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
             return self._found
 
         def generic_visit(self, node: ast.AST):
-            q_metadata = getattr(node, "_q_metadata", None)
             found = False
             if q_metadata is not None:
                 if metadata_name in q_metadata:
