@@ -49,8 +49,9 @@ class stack_frame:
         self._arg_stack = arg_stack
 
     def __enter__(self):
+        """TODO: Implement this function"""
         self._arg_stack.push_stack_frame()
-        return None
+        return self
 
     def __exit__(self, type, value, traceback):
         self._arg_stack.pop_stack_frame()
