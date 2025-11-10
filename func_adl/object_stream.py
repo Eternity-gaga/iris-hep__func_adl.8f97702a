@@ -85,7 +85,7 @@ class ObjectStream(Generic[T]):
         Returns:
             ast.AST: The python `ast` that is represented by this query
         """
-        return self._q_ast
+        return self._ast
 
     def clone_with_new_ast(self, new_ast: ast.AST, new_type: type[S]) -> ObjectStream[S]:
         clone = copy.deepcopy(self)
