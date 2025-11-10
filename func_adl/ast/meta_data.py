@@ -16,13 +16,14 @@ class _extract_metadata(FuncADLNodeTransformer):
         self._metadata = []
 
     @property
-    def metadata(self) -> List[Dict[str, str]]:
+    def metadata(self) ->List[Dict[str, str]]:
         """Returns the metadata found while scanning expressions
         in the order it was encountered.
 
         Returns:
             List[Dict[str, str]]: List of all metadata found.
         """
+        """TODO: Implement this function"""
         return self._metadata
 
     def visit_Call(self, node: ast.Call):
