@@ -917,7 +917,7 @@ def remap_by_types(
             return t_node
 
         def visit_Constant(self, node: ast.Constant) -> Any:
-            self._found_types[node] = type(node.value)
+            self._found_types[node] = type(node)
             return node
 
         def visit_Attribute(self, node: ast.Attribute) -> Any:
