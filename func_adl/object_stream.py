@@ -380,8 +380,6 @@ class ObjectStream(Generic[T]):
         Returns:
             An executor that is either synchronous or a coroutine.
         """
-        if executor is not None:
-            return executor
 
         # Dig into the AST until we find a node with an executor reference attached. The AST is
         # traversed by looking recursively into the source of each ObjectStream, which is always
