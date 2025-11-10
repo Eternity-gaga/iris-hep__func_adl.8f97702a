@@ -287,7 +287,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         seq.Where(x: f(x) and g(y))
         => Where(seq, x: f(x) and g(y))
         """
-        # Unpack arguments and f and g functions
         _, args = unpack_Call(parent)
         assert args is not None
         source = args[0]
@@ -295,11 +294,13 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         assert isinstance(func_f, ast.Lambda)
         func_g = filter
 
-        arg = arg_name()
-        convolution = lambda_build(
-            arg, ast.BoolOp(ast.And(), [lambda_call(arg, func_f), lambda_call(arg, func_g)])
+        # Combine the two filters with AND
+        combined_filter = lambda_build(
+            func_f.args.args[0].arg,
+            ast.BoolOp(op=ast.And(), values=[lambda_body(func_f), lambda_call(func_g, ast.Name(func_f.args.args[0].arg, ast.Load()))])
         )
-        return self.visit(function_call("Where", [source, convolution]))
+
+        return function_call("Where", [source, combined_filter])
 
     def visit_Where_of_Select(self, parent, filter):
         """
