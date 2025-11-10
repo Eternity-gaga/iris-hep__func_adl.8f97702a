@@ -12,8 +12,7 @@ class _extract_metadata(FuncADLNodeTransformer):
     """
 
     def __init__(self):
-        super().__init__()
-        self._metadata = []
+        self._metadata: List[Dict[str, str]] = []
 
     @property
     def metadata(self) -> List[Dict[str, str]]:
@@ -36,9 +35,16 @@ class _extract_metadata(FuncADLNodeTransformer):
             ast.AST: The ast without the call node (if need be).
         """
         if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
-            self._metadata.append(ast.literal_eval(node.args[1]))
-            return self.visit(node.args[0])
-        return super().visit_Call(node)
+            if len(node.args) == 2:
+                # Extract the metadata dictionary
+                metadata_dict = ast.literal_eval(node.args[1])
+                if isinstance(metadata_dict, dict):
+                    self._metadata.append(metadata_dict)
+                    # Return the inner expression (removing the metadata node)
+                    return self.visit(node.args[0])
+        
+        # Not a metadata call, process normally
+        return self.generic_visit(node)
 
 
 def extract_metadata(a: ast.AST) -> Tuple[ast.AST, List[Dict[str, str]]]:
@@ -94,24 +100,38 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
     """
 
     class _finder(ast.NodeVisitor):
-        def __init__(self):
-            self.ds: Optional[ast.Call] = None
-            self._found = None
+
+        def __init__(self, metadata_name: str):
+            """Initialize the finder with the metadata name to search for
+
+            Args:
+                metadata_name (str): Name of the metadata item to find
+            """
+            self._metadata_name = metadata_name
+            self._found_value = None
 
         @property
         def found(self) -> Optional[Any]:
-            return self._found
+            """Return the found metadata value if it exists
+
+            Returns:
+                Optional[Any]: The found value or None if not found
+            """
+            return self._found_value
 
         def generic_visit(self, node: ast.AST):
-            q_metadata = getattr(node, "_q_metadata", None)
-            found = False
-            if q_metadata is not None:
-                if metadata_name in q_metadata:
-                    found = True
-                    self._found = q_metadata[metadata_name]
+            """Visit each node looking for MetaData calls with our target name
 
-            if not found:
-                super().generic_visit(node)
+            Args:
+                node (ast.AST): The AST node to visit
+            """
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "MetaData":
+                if len(node.args) == 2:
+                    metadata_dict = ast.literal_eval(node.args[1])
+                    if isinstance(metadata_dict, dict) and self._metadata_name in metadata_dict:
+                        self._found_value = metadata_dict[self._metadata_name]
+        
+            super().generic_visit(node)
 
     ds_f = _finder()
     ds_f.visit(q.query_ast)

@@ -32,9 +32,9 @@ def get_inherited(t: Type) -> Type:
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
     elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
-    else:
         return Any  # type: ignore
+    else:
+        base_classes = t.__origin__.__orig_bases__
 
     r = base_classes[0]  # type: ignore
 
@@ -63,9 +63,6 @@ def unwrap_iterable(t: Type) -> Type:
 
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
-
-    if t == Any:
-        return Any  # type: ignore
 
     a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
@@ -173,7 +170,8 @@ def get_class_name(t: Type) -> str:
     return str(t)
 
 
-def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple[Type, Any]]:
+def get_method_and_class(class_object: Type, method_name: str) ->Optional[Tuple
+    [Type, Any]]:
     """Finds a method in the inheritance hierarchy of a class object, and returns the
     class object where the method is defined, and the method object. If there is no such
     method it returns None.
@@ -187,30 +185,9 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
-    if class_object is Any:
-        return None
-
-    # Check for templated classes
-    # TODO: Use inspect.getmro
-    if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
-
-    # Walk the resolution hierarchy to find the method
-    found_obj = None
-    found_method = None
-    for c in inspect.getmro(class_object):
-        m = getattr(c, method_name, None)
-        if found_method is None and m is None:
-            # We can't find the method!
-            return None
-        if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
-            if found_method == m:
-                found_obj = c
-            else:
-                return (found_obj, found_method)  # type: ignore
-
-    return (found_obj, found_method)  # type: ignore
+    for cls in inspect.getmro(class_object):
+        if hasattr(cls, method_name):
+            method = getattr(cls, method_name)
+            if callable(method):
+                return (cls, method)
+    return None
