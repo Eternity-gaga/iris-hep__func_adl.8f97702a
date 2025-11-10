@@ -266,7 +266,7 @@ class _rewrite_captured_vars(ast.NodeTransformer):
             v = self._lookup_dict[node.id]
             if isinstance(v, type) or isinstance(v, ModuleType):
                 return ast.Constant(value=v)
-            elif not callable(v) and not isinstance(v, ModuleType):
+            elif callable(v) and not isinstance(v, ModuleType):
                 # If it is something we know how to make into a literal, we just send it down
                 # like that.
                 return as_literal(v)
