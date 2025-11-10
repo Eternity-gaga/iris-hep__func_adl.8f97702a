@@ -200,23 +200,17 @@ def lambda_is_true(lam: ast.AST) -> bool:
     return rl.body.value is True
 
 
-def lambda_test(lam: ast.AST, nargs: Optional[int] = None) -> bool:
-    r"""Test arguments"""
-    if not isinstance(lam, ast.Lambda):
-        if not isinstance(lam, ast.Module):
+def lambda_test(lam: ast.AST, nargs: Optional[int]=None) ->bool:
+    """Test arguments"""
+    try:
+        lb = lambda_unwrap(lam)
+        if not isinstance(lb, ast.Lambda):
             return False
-        if len(lam.body) != 1:
+        if nargs is not None and len(lb.args.args) != nargs:
             return False
-        if not isinstance(lam.body[0], ast.Expr):
-            return False
-        if not isinstance(cast(ast.Expr, lam.body[0]).value, ast.Lambda):
-            return False
-    rl = lambda_unwrap(lam) if type(lam) is ast.Module else lam
-    if type(rl) is not ast.Lambda:
-        return False
-    if nargs is None:
         return True
-    return len(lambda_unwrap(lam).args.args) == nargs
+    except Exception:
+        return False
 
 
 def rewrite_func_as_lambda(f: ast.FunctionDef) -> ast.Lambda:
