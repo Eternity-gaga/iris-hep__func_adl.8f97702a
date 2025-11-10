@@ -10,7 +10,7 @@ from types import ModuleType
 from typing import Any, Callable, Dict, Generator, List, Optional, Tuple, Union, cast
 
 
-def as_literal(p: Union[str, int, float, bool, None]) -> ast.Constant:
+def as_literal(p: Union[str, int, float, bool, None]) ->ast.Constant:
     """Convert a python constant into an AST constant node.
 
     Args:
@@ -19,7 +19,7 @@ def as_literal(p: Union[str, int, float, bool, None]) -> ast.Constant:
     Returns:
         ast.Constant: The ast constant node that represents the value.
     """
-    return ast.Constant(value=p, kind=None)
+    return ast.Constant(value=p)
 
 
 def as_ast(p_var: Any) -> ast.expr:
