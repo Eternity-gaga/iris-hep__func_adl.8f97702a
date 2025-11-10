@@ -297,7 +297,7 @@ class ObjectStream(Generic[T]):
         return ObjectStream[ReturnedDataPlaceHolder](
             function_call(
                 "ResultTTree",
-                [self._q_ast, as_ast(columns), as_ast(treename), as_ast(filename)],
+                [self._q_ast, as_ast(columns), as_ast(filename), as_ast(treename)],
             )
         )
 
