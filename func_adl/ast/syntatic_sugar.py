@@ -36,7 +36,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             Returns:
                 ast.AST: The reformed ast (untouched if no expression detected)
             """
-            a = node
             for c in reversed(generators):
                 target = c.target
                 if not isinstance(target, ast.Name):
@@ -56,8 +55,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                         args=[where_function],
                         keywords=[],
                     )
-
-                lambda_function = lambda_build(target.id, lambda_body)
                 a = ast.Call(
                     func=ast.Attribute(attr="Select", value=source_collection, ctx=ast.Load()),
                     args=[lambda_function],
@@ -73,13 +70,12 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             a = self.generic_visit(node)
 
             if isinstance(a, ast.ListComp):
-                a = self.resolve_generator(a.elt, a.generators, node)
+                pass
 
             return a
 
         def visit_GeneratorExp(self, node: ast.GeneratorExp) -> Any:
             "Translate a generator into a Select statement"
-            a = self.generic_visit(node)
 
             if isinstance(a, ast.GeneratorExp):
                 a = self.resolve_generator(a.elt, a.generators, node)
@@ -106,7 +102,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
 
             arg_values = a.args
             arg_names = [ast.Constant(value=n) for n in sig_arg_names[: len(arg_values)]]
-            arg_lookup = {a.arg: a.value for a in a.keywords}
             for name in sig_arg_names[len(arg_values) :]:
                 if name in arg_lookup:
                     arg_values.append(arg_lookup[name])
@@ -140,9 +135,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             if isinstance(a, ast.Call) and isinstance(a.func, ast.Constant):
                 if is_dataclass(a.func.value):
                     assert isinstance(a.func, ast.Constant)
-
-                    # We have a dataclass. Turn it into a dictionary
-                    signature = inspect.signature(a.func.value)  # type: ignore
                     sig_arg_names = [p.name for p in signature.parameters.values()]
 
                     return self.convert_call_to_dict(a, node, sig_arg_names)
