@@ -176,7 +176,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         return self.visit(function_call("SelectMany", [source, lambda_select]))
 
     def call_Select(self, node: ast.Call, args: List[ast.AST]):
-        r"""
+        """
         Transformation #1:
         seq.Select(x: f(x)).Select(y: g(y))
         => Select(Select(seq, x: f(x)), y: g(y))
@@ -196,18 +196,16 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         => Select(Where(seq, x: f(x), y: g(y))
         is not altered.
         """
-        source = args[0]
-        transform = args[1]
-        assert isinstance(transform, ast.Lambda)
-
-        parent_select = self.visit(source)
-        if is_call_of(parent_select, "Select"):
-            return self.visit_Select_of_Select(parent_select, transform)
-        elif is_call_of(parent_select, "SelectMany"):
-            return self.visit_Select_of_SelectMany(parent_select, transform)
+        selection = args[1]
+        assert isinstance(selection, ast.Lambda)
+        parent = self.visit(args[0])
+    
+        if is_call_of(parent, "Select"):
+            return self.visit_Select_of_Select(parent, selection)
+        elif is_call_of(parent, "SelectMany"):
+            return self.visit_Select_of_SelectMany(parent, selection)
         else:
-            selection = self.visit(transform)
-            return make_Select(parent_select, selection)
+            return function_call("Select", [parent, self.visit(selection)])
 
     def visit_SelectMany_of_Select(self, parent_select: ast.Call, selection: ast.Lambda):
         """
