@@ -35,7 +35,8 @@ class EventDataset(ObjectStream[T], ABC):
         super().__init__(ed_ast, item_type)
 
     def __repr__(self):
-        return f"'{self.__class__.__name__}'"
+        """TODO: Implement this function"""
+        return f"<{self.__class__.__name__}(item_type={self._item_type})>"
 
     def __str__(self):
         return self.__class__.__name__
@@ -49,8 +50,8 @@ class EventDataset(ObjectStream[T], ABC):
         pass  # pragma: no cover
 
 
-def find_EventDataset(a: ast.AST) -> ast.Call:
-    r"""
+def find_EventDataset(a: ast.AST) ->ast.Call:
+    """
     Given an input query ast, find the EventDataset `ast` and return it.
 
     Args:
@@ -63,26 +64,18 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
         If there is more than one `EventDataset` found in the query or if there
         is no `EventDataset` at the root of the query, then an exception is thrown.
     """
-
-    class ds_finder(ast.NodeVisitor):
-        def __init__(self):
-            self.ds: Optional[ast.Call] = None
-
-        def visit_Call(self, node: ast.Call):
-            if not isinstance(node.func, ast.Name):
-                return self.generic_visit(node)
-            if node.func.id != "EventDataset":
-                return self.generic_visit(node)
-
-            if self.ds is not None:
-                raise Exception("AST Query has more than one EventDataset in it!")
-            self.ds = node
-            return node
-
-    ds_f = ds_finder()
-    ds_f.visit(a)
-
-    if ds_f.ds is None:
-        raise Exception(f"AST Query has no root EventDataset: {ast.dump(a)}")
-
-    return ds_f.ds
+    event_datasets = []
+    for node in ast.walk(a):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "EventDataset":
+            event_datasets.append(node)
+    
+    if not event_datasets:
+        raise ValueError("No EventDataset found in the query")
+    
+    if len(event_datasets) > 1:
+        raise ValueError("Multiple EventDatasets found in the query")
+    
+    if event_datasets[0] is not a:
+        raise ValueError("EventDataset is not at the root of the query")
+    
+    return event_datasets[0]
