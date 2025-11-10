@@ -776,27 +776,40 @@ def remap_by_types(
             return r_node
 
         def visit_Call(self, node: ast.Call) -> ast.AST:
+            """Process a function or method call in the AST, determining its type and processing any special cases"""
+            # First visit all child nodes to ensure their types are known
             t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Call)
-            if isinstance(t_node.func, ast.Attribute):
-                # Do we know the type of the value?
-                found_type = self.lookup_type(t_node.func.value)
-                if found_type is not None:
-                    t_node = self.process_method_call(t_node, found_type)
-            elif isinstance(t_node.func, ast.Name):
-                if t_node.func.id in _global_functions:
-                    t_node = self.process_function_call(t_node, _global_functions[t_node.func.id])
-            elif isinstance(t_node.func, ast.Subscript):
-                if isinstance(t_node.func.value, ast.Attribute):
-                    found_type = self.lookup_type(t_node.func.value.value)
-                    if found_type is not None:
-                        t_node = self.process_parameterized_method_call(
+
+            # Handle parameterized method calls (obj.method[param](args))
+            if isinstance(t_node.func, ast.Attribute) and isinstance(t_node.func.value, ast.Subscript):
+                # This is a parameterized method call
+                subscript_node = t_node.func.value
+                if isinstance(subscript_node.value, ast.Attribute):
+                    obj_type = self.lookup_type(subscript_node.value.value)
+                    if obj_type is not Any:
+                        return self.process_parameterized_method_call(
                             t_node,
-                            found_type,
-                            t_node.func.value.attr,
-                            t_node.func.slice,
-                            t_node.func.value,
+                            obj_type,
+                            subscript_node.value.attr,
+                            subscript_node.slice,
+                            t_node.func,
                         )
+
+            # Handle regular method calls (obj.method())
+            if isinstance(t_node.func, ast.Attribute):
+                obj_type = self.lookup_type(t_node.func.value)
+                if obj_type is not Any:
+                    return self.process_method_call(t_node, obj_type)
+
+            # Handle regular function calls (func())
+            if isinstance(t_node.func, ast.Name) and t_node.func.id in _global_functions:
+                func_info = _global_functions[t_node.func.id]
+                return self.process_function_call(t_node, func_info)
+
+            # If we get here, we don't know what this call is - mark as Any type
+            self._found_types[t_node] = Any
+            self._found_types[node] = Any
             return t_node
 
         def visit_Lambda(self, node: ast.Lambda) -> Any:
