@@ -67,10 +67,11 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
 
             return r
 
-        def visit_Name(self, node: ast.Name) -> ast.Name:
-            for n in reversed(self._arg_stack):
-                if n[0] == node.id:
-                    return ast.Name(id=n[1])
+        def visit_Name(self, node: ast.Name) ->ast.Name:
+            """TODO: Implement this function"""
+            for old, new in reversed(self._arg_stack):
+                if node.id == old:
+                    return ast.Name(id=new, ctx=node.ctx)
             return node
 
     return replace_args().visit(copy.deepcopy(a))
