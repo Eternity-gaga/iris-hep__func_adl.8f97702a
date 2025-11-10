@@ -869,14 +869,7 @@ def remap_by_types(
             assert isinstance(t_node, ast.Subscript)
             if isinstance(t_node.value, ast.Tuple):
                 _slice = t_node.slice
-                if not isinstance(_slice, ast.Constant):
-                    raise ValueError(
-                        f"Slices must be indexable constants only - {ast.dump(_slice)} is not "
-                        "valid."
-                    )
                 index = _slice.value
-                if len(t_node.value.elts) <= index:
-                    raise ValueError(f"Index {index} out of range for {ast.dump(node.value)}")
                 self._found_types[node] = self.lookup_type(t_node.value.elts[index])
                 self._found_types[t_node] = self.lookup_type(t_node.value.elts[index])
             elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
