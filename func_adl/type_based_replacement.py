@@ -374,8 +374,8 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
 
     class arg_fixer(ast.NodeVisitor):
         def __init__(self, old_copy):
-            self._old_copy = old_copy
             self._new_copy = None
+            self._old_copy = old_copy
 
         @property
         def redone_ast(self) -> ast.Call:
