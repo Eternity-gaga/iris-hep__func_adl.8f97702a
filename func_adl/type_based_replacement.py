@@ -537,9 +537,9 @@ def remap_by_types(
 
             return call_node, r
 
-        def type_follow_in_callbacks(
-            self, m_name: str, call_site_info: _MethodObjectCandidate, r_node: ast.Call
-        ) -> Optional[_MethodTypeReturnInfo]:
+        def type_follow_in_callbacks(self, m_name: str, call_site_info:
+            _MethodObjectCandidate, r_node: ast.Call) ->Optional[_MethodTypeReturnInfo
+            ]:
             """If this method has any callbacks, follow them to update the stream
             and ast.
 
@@ -551,31 +551,33 @@ def remap_by_types(
             Returns:
                 Optional[_MethodTypeReturnInfo]: If we can do type following, the results
             """
-            # Next, we need to figure out what the return type is. There are multiple
-            # ways, unfortunately, that we can get the return-type. We might be able to
-            # do simple type resolution, but we might also have to depend on call-backs to
-            # figure out what is going on (think of the Select call where the lambda return
-            # type tells us the type of return of Select)
+            # Check if there are any callbacks registered for this method or its class
+            callback = getattr(call_site_info.method, "_func_adl_type_info", None)
+            if callback is None:
+                callback = getattr(call_site_info.method_class, "_func_adl_type_info", None)
+                if callback is None:
+                    return None
 
-            # If this is a known collection class, we can use call-backs to follow it.
-            if get_origin(call_site_info.obj_type) in _g_collection_classes:
-                rtn_value = self.process_method_call_on_stream_obj(
-                    _g_collection_classes[get_origin(call_site_info.obj_type)],  # type: ignore
-                    m_name,
-                    r_node,
-                    get_args(call_site_info.obj_type)[0],
-                )
-                if rtn_value is not None:
-                    new_a, new_return_annotation = rtn_value
-                    assert isinstance(new_a, ast.Call)
-                    return _MethodTypeReturnInfo(
-                        node=new_a,
-                        return_type=new_return_annotation,
-                        full_type_resolution=True,
-                        obj_info=call_site_info,
-                    )
+            # Process the callback to update the stream and AST
+            new_stream, new_node = callback(self.stream, r_node)
+            assert isinstance(new_node, ast.Call)
 
-            return None
+            # Get the return type from the method signature
+            t_info = get_type_hints(call_site_info.method)
+            return_type = t_info.get("return", Any)
+
+            # Check if we need to do full type resolution (if there are any lambda args)
+            has_lambda_arg = any(isinstance(a, ast.Lambda) for a in new_node.args)
+
+            # Update our stream reference
+            self._stream = new_stream
+
+            return _MethodTypeReturnInfo(
+                node=new_node,
+                return_type=return_type,
+                full_type_resolution=not has_lambda_arg,
+                obj_info=call_site_info
+            )
 
         def process_method_callbacks(self, obj_type: type, node: ast.AST, call_method) -> ast.Call:
             """Call any callbacks that the object has registered. This might change
