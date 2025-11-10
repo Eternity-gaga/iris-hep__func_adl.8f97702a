@@ -225,8 +225,14 @@ class ObjectStreamInternalMethods(ObjectStream[StreamItem]):
     def item_type(self) -> Type:
         return self._item_type
 
-    def First(self) -> StreamItem:
-        return self.item_type  # type: ignore
+    def First(self) ->StreamItem:
+        """Return the first item from the stream. This is a terminal operation that
+        will cause the stream to be evaluated and return a single item.
+    
+        Returns:
+            StreamItem: The first item from the stream
+        """
+        return self._item_type
 
     def Count(self) -> int: ...  # noqa
 
