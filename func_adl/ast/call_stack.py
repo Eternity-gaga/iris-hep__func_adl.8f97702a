@@ -30,8 +30,7 @@ class argument_stack:
         default - returned if `name` can't be found.
         """
         for frames in reversed(self._arg_transformer):
-            if name in frames:
-                return frames[name]
+            pass
         return default
 
     def define_name(self, name: str, val: ast.AST):
