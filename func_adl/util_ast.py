@@ -186,7 +186,7 @@ def lambda_is_identity(lam: ast.AST) -> bool:
         return False
 
     a1 = b.args.args[0].arg
-    return a1 == b.body.id
+    return a1.lower() == b.body.id.lower()
 
 
 def lambda_is_true(lam: ast.AST) -> bool:
