@@ -709,32 +709,29 @@ def remap_by_types(
 
             return r_node
 
-        def process_function_call(self, node: ast.Call, func_info: _FuncAdlFunction) -> ast.AST:
-            # Make reference copies that we'll populate as we go
-            r_node = node
-
-            try:
-                # Deal with default arguments and the method signature
-                r_node, return_annotation = _fill_in_default_arguments(func_info.function, r_node)
-
-                # See if someone wants to process the call
-                if func_info.processor_function is not None:
-                    r_stream, r_node = func_info.processor_function(self.stream, r_node)
-                    assert isinstance(r_node, ast.AST)
-                    self._stream = r_stream
-
-                # And if we have a return annotation, then we should record it!
-                # We do it this late because we might be changing the `r_node`
-                # value above!
-                self._found_types[r_node] = return_annotation
-                self._found_types[node] = return_annotation
-
-                return r_node
-            except Exception as e:
-                raise ValueError(
-                    f"Error processing function call {node} on "
-                    f"function {func_info.function.__name__} ({str(e)})"
-                ) from e
+        def process_function_call(self, node: ast.Call, func_info: _FuncAdlFunction
+            ) ->ast.AST:
+            """Process a call to a registered global function.
+    
+            Args:
+                node: The AST call node to process
+                func_info: Information about the registered function
+        
+            Returns:
+                The processed AST node with defaults filled in and any processing applied
+            """
+            # Fill in default arguments based on the function signature
+            filled_node, return_type = _fill_in_default_arguments(func_info.function, node)
+    
+            # If there's a processor function, call it to modify the stream and AST
+            if func_info.processor_function is not None:
+                self._stream, filled_node = func_info.processor_function(self._stream, filled_node)
+    
+            # Record the return type for this node
+            self._found_types[filled_node] = return_type
+            self._found_types[node] = return_type
+    
+            return filled_node
 
         def process_parameterized_method_call(
             self,
