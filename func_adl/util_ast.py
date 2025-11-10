@@ -405,6 +405,7 @@ class _line_string_reader:
 
 
 class _token_runner:
+
     def __init__(self, source: List[str], initial_line: int):
         """Track the tokenizer stream - burying a few details so higher level
         can work better.
@@ -415,18 +416,23 @@ class _token_runner:
         """
         self._source = source
         self._initial_line = initial_line
-
+        self._token_gen = None
+        self._prev_token = None
+        self._current_token = None
+        self._paren_level = 0
         self.init_tokenizer()
 
     def init_tokenizer(self):
         """Restart the tokenizer from the source and initial line"""
-        self._tokenizer = tokenize.generate_tokens(
+        self._token_gen = tokenize.generate_tokens(
             _line_string_reader(self._source, self._initial_line).readline
         )
+        self._prev_token = None
+        self._current_token = None
+        self._paren_level = 0
 
-    def find_identifier(
-        self, identifier: List[str], can_encounter_newline=True
-    ) -> Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]:
+    def find_identifier(self, identifier: List[str], can_encounter_newline=True
+        ) -> Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]:
         """Find the next instance of the identifier. Return the token
         before it, and the identifier token.
 
@@ -438,19 +444,25 @@ class _token_runner:
             Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]: The tokens before
             and after the identifier. None if no `identifier` is found
         """
-        last_identifier = None
-        for t in self._tokenizer:
-            if t.type == tokenize.NAME:
-                if t.string in identifier:
-                    return last_identifier, t
-                last_identifier = t
-            if t.type == tokenize.NEWLINE and not can_encounter_newline:
-                break
-        return None, None
+        prev_token = None
+        current_token = None
+        
+        while True:
+            try:
+                current_token = next(self._token_gen)
+            except StopIteration:
+                return None, None
+                
+            if current_token.type == tokenize.NEWLINE and not can_encounter_newline:
+                return None, None
+                
+            if current_token.string in identifier:
+                return prev_token, current_token
+                
+            prev_token = current_token
 
-    def tokens_till(
-        self, stop_condition: Dict[int, List[str]]
-    ) -> Generator[tokenize.Token, None, None]:  # type: ignore
+    def tokens_till(self, stop_condition: Dict[int, List[str]]) -> Generator[
+        tokenize.TokenInfo, None, None]:
         """Yield tokens until we find a stop condition.
 
         * Properly tracks parentheses, etc.
@@ -462,41 +474,26 @@ class _token_runner:
         Returns:
             Generator[tokenize.Token]: The tokens
         """
-        # Keep track of the number of open parens, etc.
-        parens = 0
-        brackets = 0
-        braces = 0
-
-        for t in self._tokenizer:
-            if (
-                t.type in stop_condition
-                and t.string in stop_condition[t.type]
-                and parens == 0
-                and brackets == 0
-                and braces == 0
-            ):
+        while True:
+            try:
+                token = next(self._token_gen)
+            except StopIteration:
                 return
-
-            # Track things that could fool us
-            if t.type == tokenize.OP:
-                if t.string == "(":
-                    parens += 1
-                elif t.string == ")":
-                    parens -= 1
-                elif t.string == "[":
-                    brackets += 1
-                elif t.string == "]":
-                    brackets -= 1
-                elif t.string == "{":
-                    braces += 1
-                elif t.string == "}":
-                    braces -= 1
-
-            # Ignore comments
-            if t.type == tokenize.COMMENT:
-                continue
-
-            yield t
+                
+            # Track parentheses levels
+            if token.type == tokenize.OP:
+                if token.string == '(':
+                    self._paren_level += 1
+                elif token.string == ')':
+                    self._paren_level -= 1
+                    
+            # Check if we should stop
+            if token.type in stop_condition:
+                if token.string in stop_condition[token.type]:
+                    if self._paren_level == 0:  # Only stop at top level
+                        return
+                        
+            yield token
 
 
 def _get_lambda_in_stream(
