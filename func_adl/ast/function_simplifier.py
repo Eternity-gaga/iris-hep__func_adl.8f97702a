@@ -274,10 +274,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         parent_select = self.visit(args[0])
         if is_call_of(parent_select, "SelectMany"):
             return self.visit_SelectMany_of_SelectMany(parent_select, selection)
-        elif is_call_of(parent_select, "Select"):
-            return self.visit_SelectMany_of_Select(parent_select, selection)
-        else:
-            return function_call("SelectMany", [parent_select, self.visit(selection)])
 
     def visit_Where_of_Where(self, parent: ast.Call, filter: ast.Lambda):
         """
