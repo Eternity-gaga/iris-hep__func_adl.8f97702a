@@ -74,6 +74,8 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
 
             if isinstance(a, ast.ListComp):
                 a = self.resolve_generator(a.elt, a.generators, node)
+            else:
+                return node
 
             return a
 
