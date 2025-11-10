@@ -551,7 +551,6 @@ def _parse_source_for_lambda(
     # and function arguments, and the tokenizer does not take kindly to surprising
     # "un-indents".
     func_name = None
-    start_token = None
     source, lambda_line = _get_sourcelines(ast_source)
     t_stream = None
     while func_name is None:
@@ -573,8 +572,6 @@ def _parse_source_for_lambda(
     # If this is a function, then things are going to be very easy.
     if start_token.string == "def":
         function_source = _realign_indent(inspect.getsource(ast_source))
-        a_module = ast.parse(function_source)
-        lda = rewrite_func_as_lambda(a_module.body[0])  # type: ignore
     else:
         # Grab all the lambdas on a single line
         lambdas_on_a_line = defaultdict(list)
