@@ -264,10 +264,9 @@ class ObjectStream(Generic[T]):
 
     as_pandas = AsPandasDF
 
-    def AsROOTTTree(
-        self, filename: str, treename: str, columns: Union[str, List[str]] = []
-    ) -> ObjectStream[ReturnedDataPlaceHolder]:
-        r"""
+    def AsROOTTTree(self, filename: str, treename: str, columns: Union[str,
+        List[str]]=[]) ->ObjectStream[ReturnedDataPlaceHolder]:
+        """
         Return the sequence of items as a ROOT TTree. Each item in the ObjectStream
         will get one entry in the file. The items must be of types that the infrastructure
         can work with:
@@ -295,10 +294,7 @@ class ObjectStream(Generic[T]):
             columns = [columns]
 
         return ObjectStream[ReturnedDataPlaceHolder](
-            function_call(
-                "ResultTTree",
-                [self._q_ast, as_ast(columns), as_ast(treename), as_ast(filename)],
-            )
+            function_call("ResultTTree", [self._q_ast, as_ast(filename), as_ast(treename), as_ast(columns)])
         )
 
     as_ROOT_tree = AsROOTTTree
