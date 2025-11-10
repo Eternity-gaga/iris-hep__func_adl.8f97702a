@@ -16,7 +16,8 @@ def is_call_of(node: ast.AST, func_name: str) -> bool:
     return node.func.id == func_name
 
 
-def unpack_Call(node: ast.Call) -> Tuple[Optional[str], Optional[List[ast.expr]]]:
+def unpack_Call(node: ast.Call) ->Tuple[Optional[str], Optional[List[ast.expr]]
+    ]:
     """
     Unpack the contents of a call ast.
 
@@ -27,11 +28,10 @@ def unpack_Call(node: ast.Call) -> Tuple[Optional[str], Optional[List[ast.expr]]
         name        Name fo the function to call. None if it isn't a function call.
         args        List of arguments, None if this isn't a function call.
     """
-    assert isinstance(node, ast.Call)
-    if not isinstance(node.func, ast.Name):
-        return (None, None)
-
-    return (node.func.id, node.args)
+    """TODO: Implement this function"""
+    if isinstance(node.func, ast.Name):
+        return node.func.id, node.args
+    return None, None
 
 
 class FuncADLNodeTransformer(ast.NodeTransformer):
