@@ -14,7 +14,7 @@ def is_iterable(t: Type) -> bool:
 
 def _is_iterable_direct(t: Type) -> bool:
     "Is this type iterable?"
-    return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
+    return getattr(t, "__name__", None) == "Iterable"
 
 
 def get_inherited(t: Type) -> Type:
