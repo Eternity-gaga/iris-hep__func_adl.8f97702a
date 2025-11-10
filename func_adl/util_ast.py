@@ -211,7 +211,6 @@ def lambda_test(lam: ast.AST, nargs: Optional[int] = None) -> bool:
             return False
         if not isinstance(cast(ast.Expr, lam.body[0]).value, ast.Lambda):
             return False
-    rl = lambda_unwrap(lam) if type(lam) is ast.Module else lam
     if type(rl) is not ast.Lambda:
         return False
     if nargs is None:
