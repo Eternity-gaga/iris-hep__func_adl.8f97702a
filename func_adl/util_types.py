@@ -32,7 +32,7 @@ def get_inherited(t: Type) -> Type:
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
     elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
+        pass
     else:
         return Any  # type: ignore
 
@@ -159,17 +159,21 @@ def resolve_type_vars(
     return _resolve_type(parameterized_type, s)  # type: ignore
 
 
-def get_class_name(t: Type) -> str:
-    "Return a name of a class (parameterized if this is a generic)"
-    n = getattr(t, "_name", None)
-    if n is not None:
-        return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
-
-    n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
-
-    # bail because we don't know how to do it nicely here.
+def get_class_name(t: Type) ->str:
+    """Return a name of a class (parameterized if this is a generic)"""
+    origin = get_origin(t)
+    if origin is not None:
+        # Handle generic types
+        args = get_args(t)
+        if args:
+            return f"{origin.__name__}[{', '.join(get_class_name(arg) for arg in args)}]"
+        return origin.__name__
+    
+    # Handle non-generic types
+    if hasattr(t, '__name__'):
+        return t.__name__
+    if hasattr(t, '_name'):
+        return t._name
     return str(t)
 
 
@@ -187,23 +191,20 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
     if class_object is Any:
         return None
 
-    # Check for templated classes
-    # TODO: Use inspect.getmro
     if not hasattr(class_object, "__mro__"):
         class_object = get_origin(class_object)  # type: ignore
 
-    # Walk the resolution hierarchy to find the method
     found_obj = None
     found_method = None
     for c in inspect.getmro(class_object):
         m = getattr(c, method_name, None)
         if found_method is None and m is None:
-            # We can't find the method!
             return None
+        if m is None:
+            continue
         if found_method is None:
             found_obj = c
             found_method = m
@@ -213,4 +214,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
