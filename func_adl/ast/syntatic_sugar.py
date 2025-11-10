@@ -68,8 +68,8 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                 lambda_body = a
             return a
 
-        def visit_ListComp(self, node: ast.ListComp) -> Any:
-            "Translate a list comprehension into a Select statement"
+        def visit_ListComp(self, node: ast.ListComp) ->Any:
+            """Translate a list comprehension into a Select statement"""
             a = self.generic_visit(node)
 
             if isinstance(a, ast.ListComp):
