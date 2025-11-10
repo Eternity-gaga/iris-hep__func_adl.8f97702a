@@ -769,8 +769,6 @@ def remap_by_types(
             # TODO: Make sure this is done (and tested) for all aspects of the different
             #       types of function calls (functions, regular methods, etc.)
             r_node._old_ast = node  # type: ignore
-
-            self._found_types[r_node] = return_type
             self._found_types[node] = return_type
 
             return r_node
