@@ -4,8 +4,9 @@ from typing import cast
 from func_adl.util_ast import function_call
 
 
-def _generate_count_call(seq: ast.expr, lambda_string: str = "lambda acc,v: acc+1") -> ast.Call:
-    r"""
+def _generate_count_call(seq: ast.expr, lambda_string: str=
+    'lambda acc,v: acc+1') ->ast.Call:
+    """
     Given a sequence, generate an Aggregate call that will count the number
     of items in the sequence.
 
@@ -14,10 +15,11 @@ def _generate_count_call(seq: ast.expr, lambda_string: str = "lambda acc,v: acc+
     returns:
     agg_ast - An ast call to the Aggregate call.
     """
-    agg_lambda = cast(ast.Expr, ast.parse(lambda_string).body[0]).value
-    agg_start = ast.Constant(0, kind=None)
-
-    return function_call("Aggregate", [seq, cast(ast.expr, agg_start), cast(ast.expr, agg_lambda)])
+    # Parse the lambda string into an AST expression
+    lambda_ast = ast.parse(lambda_string, mode='eval').body
+    
+    # Create the Aggregate function call with the sequence and lambda
+    return function_call('Aggregate', [seq, lambda_ast])
 
 
 class aggregate_node_transformer(ast.NodeTransformer):
