@@ -309,6 +309,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         seq.Where(x: g(f(x))).Select(x: f(x))
         => Select(Where(seq, x: g(f(x)), f(x))
         """
+        # Unpack the parent Select call
         _, args = unpack_Call(parent)
         assert args is not None
         source = args[0]
@@ -316,11 +317,14 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         assert isinstance(func_f, ast.Lambda)
         func_g = filter
 
-        w = function_call("Where", [source, self.visit(convolute(func_g, func_f))])
-        s = make_Select(w, func_f)
+        # Create the composed filter g(f(x))
+        composed_filter = self.visit(convolute(func_g, func_f))
 
-        # Recursively visit this mess to see if the Where needs to move further up.
-        return self.visit(s)
+        # Create the Where clause with the composed filter
+        where_clause = function_call("Where", [source, composed_filter])
+
+        # Apply the original selection to the filtered results
+        return make_Select(where_clause, func_f)
 
     def visit_Where_of_SelectMany(self, parent, filter):
         """
