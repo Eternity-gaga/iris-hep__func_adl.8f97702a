@@ -415,8 +415,7 @@ class _token_runner:
         """
         self._source = source
         self._initial_line = initial_line
-
-        self.init_tokenizer()
+        self._tokenizer = None
 
     def init_tokenizer(self):
         """Restart the tokenizer from the source and initial line"""
