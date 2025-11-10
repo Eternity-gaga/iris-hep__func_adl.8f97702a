@@ -222,13 +222,6 @@ class ObjectStream(Generic[T]):
         for k, v in metadata.items():
             found_md = lookup_query_metadata(self, k)
             add_md = False
-            if found_md is None:
-                add_md = True
-            elif found_md != v:
-                logging.getLogger(__name__).info(
-                    f'Overwriting metadata "{k}" from its old value of "{found_md}" to "{v}"'
-                )
-                add_md = True
             if add_md:
                 q_metadata[k] = v  # type: ignore
 
