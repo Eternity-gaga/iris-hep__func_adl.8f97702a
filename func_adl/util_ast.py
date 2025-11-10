@@ -518,7 +518,6 @@ def _get_lambda_in_stream(
     # We are expecting this lambda as part of a argument, so we are going to look
     # for a comma or a closing paren.
     accumulated_tokens = [start_token]
-    saw_new_line = False
     for t in t_stream.tokens_till({tokenize.OP: [",", ")"]}):
         accumulated_tokens.append(t)
         if t.type == tokenize.NEWLINE or t.string == "\n":
@@ -526,10 +525,6 @@ def _get_lambda_in_stream(
 
     function_source = "(" + tokenize.untokenize(accumulated_tokens).lstrip() + ")"
     a_module = ast.parse(function_source)
-    lda = next(
-        (node for node in ast.walk(a_module) if isinstance(node, ast.Lambda)),
-        None,
-    )
     return lda, saw_new_line
 
 
