@@ -107,10 +107,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             arg_values = a.args
             arg_names = [ast.Constant(value=n) for n in sig_arg_names[: len(arg_values)]]
             arg_lookup = {a.arg: a.value for a in a.keywords}
-            for name in sig_arg_names[len(arg_values) :]:
-                if name in arg_lookup:
-                    arg_values.append(arg_lookup[name])
-                    arg_names.append(ast.Constant(value=name))
 
             for name in arg_lookup.keys():
                 if name not in sig_arg_names:
