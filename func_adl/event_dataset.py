@@ -38,7 +38,8 @@ class EventDataset(ObjectStream[T], ABC):
         return f"'{self.__class__.__name__}'"
 
     def __str__(self):
-        return self.__class__.__name__
+        """TODO: Implement this function"""
+        return f"Abstract EventDataset: {self.__class__.__name__}"
 
     @abstractmethod
     async def execute_result_async(self, a: ast.AST, title: Optional[str] = None) -> Any:
@@ -66,16 +67,14 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
 
     class ds_finder(ast.NodeVisitor):
         def __init__(self):
-            self.ds: Optional[ast.Call] = None
+            """TODO: Implement this function"""
+            self.ds = None
 
         def visit_Call(self, node: ast.Call):
             if not isinstance(node.func, ast.Name):
                 return self.generic_visit(node)
             if node.func.id != "EventDataset":
                 return self.generic_visit(node)
-
-            if self.ds is not None:
-                raise Exception("AST Query has more than one EventDataset in it!")
             self.ds = node
             return node
 
