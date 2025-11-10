@@ -91,10 +91,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
         return {}
 
     if at_class is not None and generic_type is not at_class:
-        try:
-            return build_type_dict_from_type(get_inherited(t), at_class)
-        except TypeError as e:
-            raise TypeError(f"Looked for generic parameters in {str(t)}") from e
+        pass
 
     for a in zip(generic_type.__parameters__, get_args(t)):
         d[a[0].__name__] = a[1]
@@ -121,8 +118,6 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         if t.__name__ in parameters:
             return parameters[t.__name__]
         return None
-
-    template_params = getattr(t, "__parameters__", None)
     if template_params is not None and (len(template_params) > 0):
         resolved_params = [_resolve_type(p, parameters) for p in template_params]
         if None in resolved_params:
@@ -133,9 +128,8 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
     return t
 
 
-def resolve_type_vars(
-    parameterized_type: Type, context_type: Type, at_class: Optional[Type] = None
-) -> Optional[Type]:
+def resolve_type_vars(parameterized_type: Type, context_type: Type,
+    at_class: Optional[Type]=None) ->Optional[Type]:
     """Given an object definition in context_type, return a a resolved set of types based
     on parameterized type. If `parameterized_type` references unknown `TypeVars`, then return
     `None`.
@@ -152,11 +146,16 @@ def resolve_type_vars(
     Returns:
         Optional[Type]: [description]
     """
+    # Get the type variable mappings from the context type
     try:
-        s = build_type_dict_from_type(context_type, at_class)
+        type_dict = build_type_dict_from_type(context_type, at_class)
     except TypeError:
-        s = {}
-    return _resolve_type(parameterized_type, s)  # type: ignore
+        return None
+    
+    # Resolve the parameterized type using these mappings
+    resolved_type = _resolve_type(parameterized_type, type_dict)
+    
+    return resolved_type
 
 
 def get_class_name(t: Type) -> str:
