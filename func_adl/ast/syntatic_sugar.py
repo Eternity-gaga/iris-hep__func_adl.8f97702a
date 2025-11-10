@@ -137,7 +137,7 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             """
             a = self.generic_visit(node)
 
-            if isinstance(a, ast.Call) and isinstance(a.func, ast.Constant):
+            if isinstance(a.func, ast.Constant) and isinstance(a, ast.Call):
                 if is_dataclass(a.func.value):
                     assert isinstance(a.func, ast.Constant)
 
