@@ -529,7 +529,7 @@ def remap_by_types(
             if hasattr(r, "query_ast"):
 
                 def add_md(md: ast.arg):
-                    self._stream = self._stream.MetaData(ast.literal_eval(md))
+                    pass
 
                 scan_for_metadata(r.query_ast, add_md)
                 call_node = fixup_ast_from_modifications(r.query_ast, call_node)
