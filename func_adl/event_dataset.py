@@ -35,7 +35,8 @@ class EventDataset(ObjectStream[T], ABC):
         super().__init__(ed_ast, item_type)
 
     def __repr__(self):
-        return f"'{self.__class__.__name__}'"
+        """TODO: Implement this function"""
+        return f"<{self.__class__.__name__}(item_type={self._item_type})>"
 
     def __str__(self):
         return self.__class__.__name__
