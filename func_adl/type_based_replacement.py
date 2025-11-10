@@ -599,7 +599,7 @@ def remap_by_types(
             assert isinstance(node, ast.Call)
             return node
 
-        def process_method_call(self, node: ast.Call, obj_type: type) -> ast.AST:
+        def process_method_call(self, node: ast.Call, obj_type: type) ->ast.AST:
             """Manage a call against a typed object.
 
             1. Fill in default arguments based on the signature from the object type.
@@ -614,100 +614,33 @@ def remap_by_types(
             Returns:
                 ast.AST: An updated ast that is the new method call (with default args, etc.)
             """
-            # Make reference copies that we'll populate as we go
-            r_node = node
+            # Get the method name and make sure it exists
+            method_name = node.func.attr
+            method, method_class = get_method_and_class(obj_type, method_name)
+            if method is None:
+                raise ValueError(f"Method {method_name} not found on type {obj_type}")
 
-            # Find all objects that this method exists on.
-            base_obj_list_all = [obj_type]
-            if is_iterable(obj_type):
-                item_type = unwrap_iterable(obj_type)
-                base_obj_list_all += [c[item_type] for c in _g_collection_classes]  # type: ignore
+            # Create method call info
+            call_site_info = _MethodObjectCandidate(
+                obj_type=obj_type,
+                method_class=method_class,
+                method=method
+            )
 
-            assert isinstance(r_node.func, ast.Attribute)
-            m_name = r_node.func.attr
+            # First try to process any callbacks that might help with type following
+            callback_result = self.type_follow_in_callbacks(method_name, call_site_info, node)
+            if callback_result is not None:
+                self._found_types[node] = callback_result.return_type
+                return callback_result.node
 
-            base_obj_list: List[_MethodObjectCandidate] = []
-            for bo in base_obj_list_all:
-                call_method_info = get_method_and_class(bo, m_name)
-                if call_method_info is not None:
-                    call_method_class, call_method = call_method_info
-                    base_obj_list.append(
-                        _MethodObjectCandidate(
-                            obj_type=bo, method_class=call_method_class, method=call_method
-                        )
-                    )
+            # Process any registered callbacks that might modify the stream/ast
+            node = self.process_method_callbacks(obj_type, node, method)
 
-            # For each definition try to get typing results out of it.
-            # Take the base possible one.
-            return_results: List[_MethodTypeReturnInfo] = []
-            for base_obj in base_obj_list:
-                # Do basic static analysis without doing any call backs.
-                default_args_node, return_annotation_raw = _fill_in_default_arguments(
-                    base_obj.method, r_node
-                )
-                return_annotation = resolve_type_vars(
-                    return_annotation_raw, base_obj.obj_type, at_class=base_obj.method_class
-                )
+            # Fill in default arguments and get return type
+            node, return_type = _fill_in_default_arguments(method, node)
+            self._found_types[node] = return_type
 
-                # if the static type check worked, we might be able to use this answer.
-                if return_annotation is not None:
-                    has_lambda_arg = any(isinstance(a, ast.Lambda) for a in default_args_node.args)
-                    return_results.append(
-                        _MethodTypeReturnInfo(
-                            node=default_args_node,
-                            return_type=return_annotation,
-                            full_type_resolution=not has_lambda_arg,
-                            obj_info=base_obj,
-                        )
-                    )
-
-                # If we need to do full type following, then we should do that now.
-                if len(return_results) == 0 or not return_results[-1].full_type_resolution:
-                    r_result = self.type_follow_in_callbacks(m_name, base_obj, default_args_node)
-                    if r_result is not None:
-                        return_results.append(r_result)
-
-                # If we have a good answer, we can skip all this next stuff.
-                if len(return_results) > 0 and return_results[-1].full_type_resolution:
-                    break
-
-            # If we got nothing, then we really do not know what is going on.
-            if len(return_results) == 0:
-                if obj_type != Any:
-                    self._found_types[node] = Any
-                    logging.getLogger(__name__).warning(
-                        f"Method {r_node.func.attr} not " f"found on object {obj_type}"
-                    )
-                return_results.append(
-                    _MethodTypeReturnInfo(
-                        node=r_node, return_type=Any, full_type_resolution=True, obj_info=None
-                    )
-                )
-
-            # See if we fully processed the call. If not, and there is a lambda, then
-            # we need a warning here.
-            if not any(r.full_type_resolution for r in return_results):
-                if any(isinstance(a, ast.Lambda) for a in r_node.args):  # type: ignore
-                    logging.getLogger(__name__).warning(
-                        f"Lambda argument in {m_name} was not type followed. Class"
-                        f" containing {m_name} should be corrected."
-                    )
-
-            # Next, we'll do type resolution here
-            best_result = return_results[-1]
-            if best_result.obj_info is not None:
-                best_result.node = self.process_method_callbacks(
-                    best_result.obj_info.obj_type, best_result.node, best_result.obj_info.method
-                )
-
-            # We'll pick off the first one in this case.
-            r_node, return_annotation = best_result.node, best_result.return_type
-
-            # And if we have a return annotation, then we should record it!
-            self._found_types[r_node] = return_annotation
-            self._found_types[node] = return_annotation
-
-            return r_node
+            return node
 
         def process_function_call(self, node: ast.Call, func_info: _FuncAdlFunction) -> ast.AST:
             # Make reference copies that we'll populate as we go
