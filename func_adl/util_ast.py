@@ -637,10 +637,9 @@ def _parse_source_for_lambda(
     return lda
 
 
-def parse_as_ast(
-    ast_source: Union[str, ast.AST, Callable], caller_name: Optional[str] = None
-) -> ast.Lambda:
-    r"""Return an AST for a lambda function from several sources.
+def parse_as_ast(ast_source: Union[str, ast.AST, Callable], caller_name:
+    Optional[str]=None) ->ast.Lambda:
+    """Return an AST for a lambda function from several sources.
 
     We are handed one of several things:
         - An AST that is a lambda function
@@ -658,24 +657,30 @@ def parse_as_ast(
     Returns:
         An ast starting from the Lambda AST node.
     """
-    if callable(ast_source):
-        src_ast = _parse_source_for_lambda(ast_source, caller_name)
-        if not src_ast:
-            # This most often happens in a notebook when the lambda is defined in a funny place
-            # and can't be recovered.
-            raise ValueError(f"Unable to recover source for function {ast_source}.")
-
-        # Since this is a function in python, we can look for lambda capture.
-        call_args = global_getclosurevars(ast_source)
-        return _rewrite_captured_vars(call_args).visit(src_ast)
-
-    elif isinstance(ast_source, str):
-        a = ast.parse(ast_source.strip())  # type: ignore
-        return lambda_unwrap(a)
-
+    if isinstance(ast_source, str):
+        # Parse the string into an AST
+        a = ast.parse(ast_source)
+        # Find the Lambda node in the parsed AST
+        lda = next((node for node in ast.walk(a) if isinstance(node, ast.Lambda)), None)
+        if lda is None:
+            raise ValueError("String does not contain a lambda function")
+        return lda
+    elif isinstance(ast_source, ast.AST):
+        if isinstance(ast_source, ast.Lambda):
+            return ast_source
+        elif isinstance(ast_source, ast.Module):
+            # Unwrap the Module to get the Lambda
+            return lambda_unwrap(ast_source)
+        else:
+            raise ValueError(f"AST is not a Lambda or Module, got {type(ast_source)}")
+    elif callable(ast_source):
+        # Parse the callable's source code to find the Lambda
+        lda = _parse_source_for_lambda(ast_source, caller_name)
+        if lda is None:
+            raise ValueError("Could not parse callable as a lambda function")
+        return lda
     else:
-        assert isinstance(ast_source, ast.AST)
-        return lambda_unwrap(ast_source)
+        raise ValueError(f"Unsupported type for ast_source: {type(ast_source)}")
 
 
 def scan_for_metadata(a: ast.AST, callback: Callable[[ast.arg], None]):
