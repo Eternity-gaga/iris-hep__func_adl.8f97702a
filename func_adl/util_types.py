@@ -64,9 +64,6 @@ def unwrap_iterable(t: Type) -> Type:
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
-    if t == Any:
-        return Any  # type: ignore
-
     a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
     return a[0]
@@ -205,12 +202,12 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             # We can't find the method!
             return None
         if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
             if found_method == m:
                 found_obj = c
             else:
                 return (found_obj, found_method)  # type: ignore
+        else:
+            found_obj = c
+            found_method = m
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
