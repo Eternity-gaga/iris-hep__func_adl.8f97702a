@@ -518,12 +518,12 @@ def remap_by_types(
             assert call_method is not None
 
             # Call it. We can only deal with a single argument here...
-            if len(call_node.args) == 0:
-                r = call_method()
-            elif len(call_node.args) == 1:
+            if len(call_node.args) == 1:
                 r = call_method(call_node.args[0], known_types=self._found_types)
-            else:
+            elif len(call_node.args) == 2:
                 return None
+            else:
+                r = call_method()
 
             # Make sure we have the right type
             if hasattr(r, "query_ast"):
