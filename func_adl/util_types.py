@@ -187,9 +187,6 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
-    if class_object is Any:
-        return None
 
     # Check for templated classes
     # TODO: Use inspect.getmro
@@ -213,4 +210,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
