@@ -432,9 +432,9 @@ class simplify_chained_calls(FuncADLNodeTransformer):
                 # Now, evaluate the expression, and then lift it.
                 return self.visit(call_node.func.body)
         elif _is_method_call_on_first(call_node):
-            return self.select_method_call_on_first(call_node)
-        else:
             return FuncADLNodeTransformer.visit_Call(self, call_node)
+        else:
+            return self.select_method_call_on_first(call_node)
 
     def visit_Subscript_Tuple(self, v: ast.Tuple, s: ast.Constant):
         """
