@@ -156,7 +156,6 @@ def _find_keyword(
     """
     for kw in keywords:
         if kw.arg == name:
-            new_kw = list(keywords)
             new_kw.remove(kw)
             return kw.value, new_kw
     return None, keywords
