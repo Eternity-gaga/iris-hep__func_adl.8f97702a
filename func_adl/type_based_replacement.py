@@ -219,7 +219,14 @@ class ObjectStreamInternalMethods(ObjectStream[StreamItem]):
     """
 
     def __init__(self, a: ast.AST, item_type: Union[Type, object]):
-        super().__init__(a, item_type)  # type: ignore
+        """Initialize the ObjectStreamInternalMethods with an AST node and item type.
+    
+        Args:
+            a: The AST node representing this stream
+            item_type: The type of items in this stream
+        """
+        self._a = a
+        self._item_type = item_type
 
     @property
     def item_type(self) -> Type:
