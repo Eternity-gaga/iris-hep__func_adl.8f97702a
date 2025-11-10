@@ -425,7 +425,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         Also, if this is a First() call, then move the call inside it.
         """
         if type(call_node.func) is ast.Lambda:
-            arg_asts = [self.visit(a) for a in call_node.args]
             with stack_frame(self._arg_stack):
                 for a_name, arg in zip(call_node.func.args.args, arg_asts):
                     self._arg_stack.define_name(a_name.arg, arg)
