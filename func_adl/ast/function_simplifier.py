@@ -497,11 +497,10 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         Other work will do the conversion as needed.
         """
-
         # Build the select that starts from the source and does the slice.
         a = arg_name()
         select = make_Select(
-            first, lambda_build(a, ast.Subscript(ast.Name(a, ast.Load()), s, ast.Load()))
+            first, lambda_build(a, ast.Subscript(value=ast.Name(a, ast.Load()), slice=s, ctx=ast.Load()))
         )
 
         return self.visit(function_call("First", [select]))
