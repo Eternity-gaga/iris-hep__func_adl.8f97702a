@@ -709,7 +709,7 @@ def check_ast(a: ast.AST):
 
     class ConstantTypeChecker(ast.NodeVisitor):
         def visit_Constant(self, node: ast.Constant):
-            if not isinstance(node.value, g_legal_capture_types):
+            if isinstance(node.value, g_legal_capture_types):
                 raise ValueError(f"Invalid constant type: {type(node.value)} for {ast.dump(node)}")
             self.generic_visit(node)
 
