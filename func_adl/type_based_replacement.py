@@ -736,44 +736,39 @@ def remap_by_types(
                     f"function {func_info.function.__name__} ({str(e)})"
                 ) from e
 
-        def process_parameterized_method_call(
-            self,
-            node: ast.Call,
-            obj_type: Type,
-            attr_name: str,
-            slice: ast._SliceT,  # type: ignore
-            func: ast.Attribute,
-        ) -> ast.Call:
-            "Process a obj.method[param, param, ...](args) style call"
-            # Fetch property, make sure it has info attached to it
-            prop = getattr(obj_type, attr_name)
-            callback_info = _g_parameterized_callbacks.get(prop, None)
-            if callback_info is None:
-                raise ValueError(
-                    f'Property "{obj_type}{attr_name}" was not decorated with '
-                    "func_adl_parameterize d_call. Malformed object or usage."
+        def process_parameterized_method_call(self, node: ast.Call, obj_type: Type,
+            attr_name: str, slice: ast._SliceT, func: ast.Attribute) ->ast.Call:
+            """Process a obj.method[param, param, ...](args) style call"""
+            # First find the property that corresponds to this method call
+            method = getattr(obj_type, attr_name, None)
+            if method is None or not isinstance(method, property):
+                logging.getLogger(__name__).warning(
+                    f"Parameterized method {attr_name} not found on {obj_type} or not a property"
                 )
+                return node
 
-            # Get the parameters from the subscript
-            parameters = ast.literal_eval(slice)
+            # Look up the callback for this property
+            callback_info = _g_parameterized_callbacks.get(method, None)
+            if callback_info is None:
+                logging.getLogger(__name__).warning(
+                    f"No callback registered for parameterized method {attr_name}"
+                )
+                return node
 
-            # rebuild the expression, removing the slice operation and turning this into a
-            # "normal" call.
-            t_node = ast.Call(func, node.args, node.keywords)
+            # Process the slice parameters
+            slice_value = ast.literal_eval(slice) if isinstance(slice, ast.Constant) else slice
 
-            # Run the callback processing
-            r_stream, r_node, return_type = callback_info.callback(self.stream, t_node, parameters)
-            self._stream = r_stream
+            # Apply the callback to modify the stream and AST
+            new_stream, new_node, return_type = callback_info.callback(
+                self.stream, node, slice_value
+            )
+            self._stream = new_stream
 
-            # Mark this ast with the fact we've updated it.
-            # TODO: Make sure this is done (and tested) for all aspects of the different
-            #       types of function calls (functions, regular methods, etc.)
-            r_node._old_ast = node  # type: ignore
-
-            self._found_types[r_node] = return_type
+            # Record the return type
             self._found_types[node] = return_type
+            self._found_types[new_node] = return_type
 
-            return r_node
+            return new_node
 
         def visit_Call(self, node: ast.Call) -> ast.AST:
             t_node = self.generic_visit(node)
