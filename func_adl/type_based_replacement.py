@@ -811,24 +811,20 @@ def remap_by_types(
             return t_node
 
         def visit_BinOp(self, node: ast.BinOp) -> Any:
-            t_node = super().generic_visit(node)
-            assert isinstance(t_node, ast.BinOp)
-            t_left = self.lookup_type(t_node.left)
-            t_right = self.lookup_type(t_node.right)
-
-            if (t_left == Any) or (t_right == Any):
-                self._found_types[node] = Any
-                self._found_types[t_node] = Any
-            elif (t_left == float) or (t_right == float):
-                self._found_types[node] = float
-                self._found_types[t_node] = float
-            elif isinstance(node.op, ast.Div):
-                self._found_types[node] = float
-                self._found_types[t_node] = float
-            else:
-                self._found_types[node] = int
-                self._found_types[t_node] = int
-
+            t_node = self.generic_visit(node)
+            left_type = self.lookup_type(node.left)
+            right_type = self.lookup_type(node.right)
+    
+            # Determine result type based on operand types
+            result_type = Any
+            if left_type == right_type:
+                result_type = left_type
+            elif left_type in (int, float) and right_type in (int, float):
+                result_type = float
+    
+            self._found_types[node] = result_type
+            self._found_types[t_node] = result_type
+    
             return t_node
 
         def visit_BoolOp(self, node: ast.BoolOp) -> Any:
