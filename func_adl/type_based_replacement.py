@@ -822,12 +822,6 @@ def remap_by_types(
             elif (t_left == float) or (t_right == float):
                 self._found_types[node] = float
                 self._found_types[t_node] = float
-            elif isinstance(node.op, ast.Div):
-                self._found_types[node] = float
-                self._found_types[t_node] = float
-            else:
-                self._found_types[node] = int
-                self._found_types[t_node] = int
 
             return t_node
 
