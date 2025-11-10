@@ -57,7 +57,7 @@ def function_call(function_name: str, args: List[ast.expr]) -> ast.Call:
     return ast.Call(ast.Name(function_name, ast.Load()), args, [])
 
 
-def lambda_unwrap(lam: ast.AST) -> ast.Lambda:
+def lambda_unwrap(lam: ast.AST) ->ast.Lambda:
     """Given an AST of a lambda node, return the lambda node. If it is buried in a module, then
     unwrap it first Python, when it parses an module, returns the lambda wrapped in a `Module` AST
     node. This gets rid of it, but is also flexible.
@@ -71,13 +71,19 @@ def lambda_unwrap(lam: ast.AST) -> ast.Lambda:
     Exceptions:
         If the AST node isn't a lambda or a module wrapping a lambda.
     """
-    lb = cast(ast.Expr, lam.body[0]).value if isinstance(lam, ast.Module) else lam
-    if not isinstance(lb, ast.Lambda):
-        raise Exception(
-            f"Attempt to get lambda expression body from {type(lam)}, " "which is not a lambda."
-        )
-
-    return lb
+    if isinstance(lam, ast.Lambda):
+        return lam
+    elif isinstance(lam, ast.Module):
+        if len(lam.body) != 1:
+            raise ValueError("Module must contain exactly one expression")
+        expr = lam.body[0]
+        if not isinstance(expr, ast.Expr):
+            raise ValueError("Module body must be an expression")
+        if not isinstance(expr.value, ast.Lambda):
+            raise ValueError("Module must contain a lambda expression")
+        return expr.value
+    else:
+        raise ValueError("Input must be a Lambda node or Module containing a Lambda")
 
 
 def lambda_args(lam: Union[ast.Module, ast.Lambda]) -> ast.arguments:
