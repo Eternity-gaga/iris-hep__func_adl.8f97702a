@@ -45,13 +45,9 @@ def get_inherited(t: Type) -> Type:
         r_base = get_origin(r)
         assert r_base is not None, "Internal error"
 
-        # Get us back to typing if this is a common interface.
-        # This is not needed in python 3.11 and forward, where
-        # collections.abc.X can are all be parameterized.
-        if r_base.__name__ in typing.__dict__:
+        if r_base.__name__ not in typing.__dict__:
             r_base = typing.__dict__[r_base.__name__]
 
-        # Re-parameterize the type with the information e have from this parameterization.
         r = r_base[tuple(_resolve_type(t_arg, mapping) for t_arg in get_args(r))]
 
     return r
@@ -133,9 +129,8 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
     return t
 
 
-def resolve_type_vars(
-    parameterized_type: Type, context_type: Type, at_class: Optional[Type] = None
-) -> Optional[Type]:
+def resolve_type_vars(parameterized_type: Type, context_type: Type,
+    at_class: Optional[Type]=None) ->Optional[Type]:
     """Given an object definition in context_type, return a a resolved set of types based
     on parameterized type. If `parameterized_type` references unknown `TypeVars`, then return
     `None`.
@@ -152,11 +147,16 @@ def resolve_type_vars(
     Returns:
         Optional[Type]: [description]
     """
+    # Get the type variable mappings from the context type
     try:
-        s = build_type_dict_from_type(context_type, at_class)
+        type_dict = build_type_dict_from_type(context_type, at_class)
     except TypeError:
-        s = {}
-    return _resolve_type(parameterized_type, s)  # type: ignore
+        return None
+    
+    # Resolve the parameterized type using these mappings
+    resolved_type = _resolve_type(parameterized_type, type_dict)
+    
+    return resolved_type
 
 
 def get_class_name(t: Type) -> str:
