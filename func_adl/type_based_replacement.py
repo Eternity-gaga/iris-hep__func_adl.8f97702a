@@ -429,11 +429,11 @@ class _MethodTypeReturnInfo:
     node: ast.Call
 
     # Return type
-    return_type: Union[Type, object]
+    return_type: Type
 
     # If full type resolution was done (e.g. lambda following), or
     # if there were no lambda arguments to follow.
-    full_type_resolution: bool
+    full_type_resolution: int
 
     # The object we actually did the call against
     obj_info: Optional[_MethodObjectCandidate]
