@@ -164,8 +164,7 @@ def _find_keyword(
 
 @dataclass
 class CollectionClassInfo:
-    "Info for a collection class"
-
+    """Info for a collection class"""
     obj_type: Type
 
 
