@@ -401,7 +401,7 @@ class _line_string_reader:
             return ""
         else:
             self._current_line += 1
-            return self._lines[self._current_line - 1]
+            return self._lines[self._current_line - 2]
 
 
 class _token_runner:
