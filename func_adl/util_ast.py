@@ -313,7 +313,7 @@ class _rewrite_captured_vars(ast.NodeTransformer):
             is_dataclass(rewritten_call.func.value)
             or hasattr(rewritten_call.func.value, "_fields")
         ):
-            rewritten_call.func = old_func
+            pass
 
         return rewritten_call
 
