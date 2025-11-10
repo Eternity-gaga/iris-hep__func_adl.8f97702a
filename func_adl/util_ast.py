@@ -706,13 +706,36 @@ def check_ast(a: ast.AST):
     Raises:
         ValueError: If something unsupported is found.
     """
+    supported_nodes = {
+        ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow,
+        ast.LShift, ast.RShift, ast.BitOr, ast.BitXor, ast.BitAnd, ast.MatMult,
+        ast.UAdd, ast.USub, ast.Invert, ast.Not, ast.And, ast.Or,
+        ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Is, ast.IsNot,
+        ast.In, ast.NotIn,
+        ast.Constant, ast.Name, ast.Expr, ast.UnaryOp, ast.BinOp, ast.BoolOp,
+        ast.Compare, ast.Call, ast.Attribute, ast.Subscript, ast.Index, ast.Slice,
+        ast.List, ast.Tuple, ast.Dict, ast.Set, ast.NameConstant, ast.Num, ast.Str,
+        ast.Bytes, ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp,
+        ast.arguments, ast.arg, ast.keyword, ast.Lambda
+    }
 
-    class ConstantTypeChecker(ast.NodeVisitor):
-        def visit_Constant(self, node: ast.Constant):
-            if not isinstance(node.value, g_legal_capture_types):
-                raise ValueError(f"Invalid constant type: {type(node.value)} for {ast.dump(node)}")
-            self.generic_visit(node)
+    class ASTChecker(ast.NodeVisitor):
+        def visit(self, node):
+            if type(node) not in supported_nodes:
+                raise ValueError(f"Unsupported AST node type: {type(node).__name__}")
+            
+            if isinstance(node, ast.Constant):
+                if not isinstance(node.value, g_legal_capture_types):
+                    raise ValueError(f"Unsupported constant type: {type(node.value).__name__}")
+            
+            if isinstance(node, ast.Call):
+                if not (isinstance(node.func, ast.Name) or isinstance(node.func, ast.Attribute)):
+                    raise ValueError("Only simple function calls are supported")
+            
+            if isinstance(node, ast.Name):
+                if node.id not in dir(__builtins__):
+                    raise ValueError(f"Unsupported name reference: {node.id}")
+            
+            super().visit(node)
 
-    # Usage example:
-    checker = ConstantTypeChecker()
-    checker.visit(a)
+    ASTChecker().visit(a)
