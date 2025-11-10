@@ -99,16 +99,13 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
             self._found = None
 
         @property
-        def found(self) -> Optional[Any]:
+        def found(self) ->Optional[Any]:
+            """TODO: Implement this function"""
             return self._found
 
         def generic_visit(self, node: ast.AST):
             q_metadata = getattr(node, "_q_metadata", None)
             found = False
-            if q_metadata is not None:
-                if metadata_name in q_metadata:
-                    found = True
-                    self._found = q_metadata[metadata_name]
 
             if not found:
                 super().generic_visit(node)
