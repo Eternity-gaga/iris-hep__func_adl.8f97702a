@@ -546,16 +546,11 @@ def _parse_source_for_lambda(
     Returns:
         Optional[ast.Lambda]: The ast if a lambda is found.
     """
-    # Find the start of the lambda or the separate 1-line function. We need to find the
-    # enclosing function for the lambda - as funny things can be done with indents
-    # and function arguments, and the tokenizer does not take kindly to surprising
-    # "un-indents".
     func_name = None
     start_token = None
     source, lambda_line = _get_sourcelines(ast_source)
     t_stream = None
     while func_name is None:
-        # Setup the tokenizer
         t_stream = _token_runner(source, lambda_line)
 
         func_name, start_token = t_stream.find_identifier(["def", "lambda"])
@@ -570,13 +565,11 @@ def _parse_source_for_lambda(
     assert start_token is not None
     assert t_stream is not None
 
-    # If this is a function, then things are going to be very easy.
     if start_token.string == "def":
         function_source = _realign_indent(inspect.getsource(ast_source))
         a_module = ast.parse(function_source)
         lda = rewrite_func_as_lambda(a_module.body[0])  # type: ignore
     else:
-        # Grab all the lambdas on a single line
         lambdas_on_a_line = defaultdict(list)
         saw_new_line = False
         while not saw_new_line:
@@ -587,13 +580,10 @@ def _parse_source_for_lambda(
                 break
 
             func_name, start_token = t_stream.find_identifier(
-                ["lambda"], can_encounter_newline=False
+                ["lambda"], can_encounter_newline=True
             )
             if start_token is None:
-                break
-
-        # Now lets make sure we pick up the right lambda. Do this by matching the caller
-        # name (if we have it), and then by matching the arguments.
+                saw_new_line = True
 
         lambdas_to_search = (
             lambdas_on_a_line[caller_name]
