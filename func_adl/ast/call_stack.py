@@ -29,7 +29,7 @@ class argument_stack:
         name - the name we should look up. Any object that can be a key in a dict
         default - returned if `name` can't be found.
         """
-        for frames in reversed(self._arg_transformer):
+        for frames in self._arg_transformer:
             if name in frames:
                 return frames[name]
         return default
