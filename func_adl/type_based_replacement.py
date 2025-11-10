@@ -181,7 +181,7 @@ class PropertyCallbackInfo(Generic[StreamItem]):
 
     # Callback
     callback: Callable[
-        [ObjectStream[StreamItem], ast.Call, Any], Tuple[ObjectStream[StreamItem], ast.Call, Type]
+        [ObjectStream[StreamItem], ast.Call, Any], Tuple[ObjectStream[StreamItem], ast.Call, Any]
     ]
 
 
