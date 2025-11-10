@@ -21,9 +21,9 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
     """
 
     class syntax_transformer(ast.NodeTransformer):
-        def resolve_generator(
-            self, lambda_body: ast.expr, generators: List[ast.comprehension], node: ast.AST
-        ) -> ast.AST:
+
+        def resolve_generator(self, lambda_body: ast.expr, generators: List[ast
+            .comprehension], node: ast.AST) ->ast.AST:
             """Translate a list comprehension or a generator to Select statements.
 
             `[j.pt() for j in jets] -> jets.Select(lambda j: j.pt())`
@@ -36,59 +36,36 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             Returns:
                 ast.AST: The reformed ast (untouched if no expression detected)
             """
-            a = node
-            for c in reversed(generators):
-                target = c.target
-                if not isinstance(target, ast.Name):
-                    raise ValueError(
-                        f"Comprehension variable must be a name, but found {target}"
-                        f" - {ast.unparse(node)}."
-                    )
-                if c.is_async:
-                    raise ValueError(f"Comprehension can't be async - {ast.unparse(node)}.")
-                source_collection = c.iter
+            if len(generators) != 1:
+                return node
+            
+            gen = generators[0]
+            # Create the lambda function
+            lambda_args = [ast.arg(arg=gen.target.id, annotation=None)]
+            lambda_func = ast.Lambda(args=ast.arguments(posonlyargs=[], args=lambda_args, 
+                                kwonlyargs=[], kw_defaults=[], defaults=[]),
+                                body=lambda_body)
+        
+            # Create the Select call
+            select_call = ast.Attribute(value=gen.iter, attr='Select', ctx=ast.Load())
+            return ast.Call(func=select_call, args=[lambda_func], keywords=[])
 
-                # Turn the if clauses into Where statements
-                for a_if in c.ifs:
-                    where_function = lambda_build(target.id, a_if)
-                    source_collection = ast.Call(
-                        func=ast.Attribute(attr="Where", value=source_collection, ctx=ast.Load()),
-                        args=[where_function],
-                        keywords=[],
-                    )
+        def visit_ListComp(self, node: ast.ListComp) ->Any:
+            """Translate a list comprehension into a Select statement"""
+            new_node = self.resolve_generator(node.elt, node.generators, node)
+            if new_node is not node:
+                return new_node
+            return node
 
-                lambda_function = lambda_build(target.id, lambda_body)
-                a = ast.Call(
-                    func=ast.Attribute(attr="Select", value=source_collection, ctx=ast.Load()),
-                    args=[lambda_function],
-                    keywords=[],
-                )
+        def visit_GeneratorExp(self, node: ast.GeneratorExp) ->Any:
+            """Translate a generator into a Select statement"""
+            new_node = self.resolve_generator(node.elt, node.generators, node)
+            if new_node is not node:
+                return new_node
+            return node
 
-                # In case we have chained comprehensions
-                lambda_body = a
-            return a
-
-        def visit_ListComp(self, node: ast.ListComp) -> Any:
-            "Translate a list comprehension into a Select statement"
-            a = self.generic_visit(node)
-
-            if isinstance(a, ast.ListComp):
-                a = self.resolve_generator(a.elt, a.generators, node)
-
-            return a
-
-        def visit_GeneratorExp(self, node: ast.GeneratorExp) -> Any:
-            "Translate a generator into a Select statement"
-            a = self.generic_visit(node)
-
-            if isinstance(a, ast.GeneratorExp):
-                a = self.resolve_generator(a.elt, a.generators, node)
-
-            return a
-
-        def convert_call_to_dict(
-            self, a: ast.Call, node: ast.AST, sig_arg_names: List[str]
-        ) -> ast.AST:
+        def convert_call_to_dict(self, a: ast.Call, node: ast.AST,
+            sig_arg_names: List[str]) ->ast.AST:
             """Translate a data class into a dictionary.
 
             Args:
@@ -98,34 +75,15 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             Returns:
                 ast.AST: The reformed AST as a dictionary
             """
-            if len(sig_arg_names) < (len(a.args) + len(a.keywords)):
-                assert isinstance(a.func, ast.Constant)
-                raise ValueError(
-                    f"Too many arguments for dataclass {a.func.value} - {ast.unparse(node)}."
-                )
+            keys = []
+            values = []
+            for name, arg in zip(sig_arg_names, a.args):
+                keys.append(ast.Constant(value=name))
+                values.append(arg)
+        
+            return ast.Dict(keys=keys, values=values)
 
-            arg_values = a.args
-            arg_names = [ast.Constant(value=n) for n in sig_arg_names[: len(arg_values)]]
-            arg_lookup = {a.arg: a.value for a in a.keywords}
-            for name in sig_arg_names[len(arg_values) :]:
-                if name in arg_lookup:
-                    arg_values.append(arg_lookup[name])
-                    arg_names.append(ast.Constant(value=name))
-
-            for name in arg_lookup.keys():
-                if name not in sig_arg_names:
-                    assert isinstance(a.func, ast.Constant)
-                    raise ValueError(
-                        f"Argument {name} not found in dataclass {a.func.value}"
-                        f" - {ast.unparse(node)}."
-                    )
-
-            return ast.Dict(
-                keys=arg_names,  # type: ignore
-                values=arg_values,
-            )
-
-        def visit_Call(self, node: ast.Call) -> Any:
+        def visit_Call(self, node: ast.Call) ->Any:
             """
             This method checks if the call is to a dataclass or a named tuple and converts
             the call to a dictionary representation if so.
@@ -135,23 +93,23 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             Returns:
                 Any: The transformed node if it matches the criteria, otherwise the original node.
             """
-            a = self.generic_visit(node)
-
-            if isinstance(a, ast.Call) and isinstance(a.func, ast.Constant):
-                if is_dataclass(a.func.value):
-                    assert isinstance(a.func, ast.Constant)
-
-                    # We have a dataclass. Turn it into a dictionary
-                    signature = inspect.signature(a.func.value)  # type: ignore
-                    sig_arg_names = [p.name for p in signature.parameters.values()]
-
-                    return self.convert_call_to_dict(a, node, sig_arg_names)
-
-                elif hasattr(a.func.value, "_fields"):
-                    # We have a named tuple. Turn it into a dictionary
-                    arg_names = [n for n in a.func.value._fields]
-
-                    return self.convert_call_to_dict(a, node, arg_names)
-            return a
+            # Check if this is a dataclass constructor call
+            if isinstance(node.func, ast.Name):
+                try:
+                    # Get the actual function/class being called
+                    frame = inspect.currentframe()
+                    while frame:
+                        if node.func.id in frame.f_locals:
+                            cls = frame.f_locals[node.func.id]
+                            if is_dataclass(cls):
+                                # Get the signature parameter names
+                                sig = inspect.signature(cls)
+                                param_names = [p.name for p in sig.parameters.values()]
+                                return self.convert_call_to_dict(node, node, param_names)
+                        frame = frame.f_back
+                except:
+                    pass
+        
+            return node
 
     return syntax_transformer().visit(a)
