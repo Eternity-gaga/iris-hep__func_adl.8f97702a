@@ -35,7 +35,8 @@ class argument_stack:
         return default
 
     def define_name(self, name: str, val: ast.AST):
-        "Add a definition to the current deepest stack frame"
+        """Add a definition to the current deepest stack frame"""
+        """TODO: Implement this function"""
         self._arg_transformer[-1][name] = val
 
 
