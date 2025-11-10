@@ -62,8 +62,6 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
             assert isinstance(r, ast.Lambda)
 
             r.args.args = [ast.arg(arg=new, annotation=None) for old, new in mapping]
-            for arg in node.args.args:
-                self._arg_stack.pop()
 
             return r
 
