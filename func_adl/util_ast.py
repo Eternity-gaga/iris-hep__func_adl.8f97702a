@@ -499,9 +499,8 @@ class _token_runner:
             yield t
 
 
-def _get_lambda_in_stream(
-    t_stream, start_token: tokenize.TokenInfo
-) -> Tuple[Optional[ast.Lambda], bool]:
+def _get_lambda_in_stream(t_stream, start_token: tokenize.TokenInfo) ->Tuple[
+    Optional[ast.Lambda], bool]:
     """Finish of looking for a lambda in a token stream. Return the compiled
     (into an ast) lambda, and whether or not we saw a newline as we were parsing.
 
@@ -513,24 +512,55 @@ def _get_lambda_in_stream(
         Tuple[Optional[ast.Lambda], bool]: The compiled into an ast lambda, and whether or
         not we saw a newline
     """
+    tokens = [start_token]
+    saw_newline = False
+    parens = 0
+    brackets = 0
+    braces = 0
 
-    # Now, move forward until we find the end of the lambda expression.
-    # We are expecting this lambda as part of a argument, so we are going to look
-    # for a comma or a closing paren.
-    accumulated_tokens = [start_token]
-    saw_new_line = False
-    for t in t_stream.tokens_till({tokenize.OP: [",", ")"]}):
-        accumulated_tokens.append(t)
-        if t.type == tokenize.NEWLINE or t.string == "\n":
-            saw_new_line = True
+    for token in t_stream:
+        tokens.append(token)
+        
+        # Track if we see a newline
+        if token.type == tokenize.NEWLINE:
+            saw_newline = True
+            
+        # Track nesting levels
+        if token.type == tokenize.OP:
+            if token.string == '(':
+                parens += 1
+            elif token.string == ')':
+                parens -= 1
+            elif token.string == '[':
+                brackets += 1
+            elif token.string == ']':
+                brackets -= 1
+            elif token.string == '{':
+                braces += 1
+            elif token.string == '}':
+                braces -= 1
+                
+        # Stop when we're back at top level and see a colon (lambda args/body separator)
+        # or comma (separating multiple lambdas) or newline
+        if (parens == 0 and brackets == 0 and braces == 0 and 
+            ((token.type == tokenize.OP and token.string in (':', ',')) or 
+             token.type == tokenize.NEWLINE)):
+            break
 
-    function_source = "(" + tokenize.untokenize(accumulated_tokens).lstrip() + ")"
-    a_module = ast.parse(function_source)
-    lda = next(
-        (node for node in ast.walk(a_module) if isinstance(node, ast.Lambda)),
-        None,
-    )
-    return lda, saw_new_line
+    # Reconstruct the source string
+    source = ''.join(t.string for t in tokens)
+    
+    try:
+        # Parse the source and extract the lambda
+        ast_node = ast.parse(source)
+        if isinstance(ast_node, ast.Module) and len(ast_node.body) == 1:
+            expr = ast_node.body[0]
+            if isinstance(expr, ast.Expr) and isinstance(expr.value, ast.Lambda):
+                return expr.value, saw_newline
+    except SyntaxError:
+        pass
+        
+    return None, saw_newline
 
 
 def _parse_source_for_lambda(
