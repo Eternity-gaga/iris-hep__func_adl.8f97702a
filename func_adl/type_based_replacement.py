@@ -146,19 +146,16 @@ def func_adl_callable(
     return decorate
 
 
-def _find_keyword(
-    keywords: List[ast.keyword], name: str
-) -> Tuple[Optional[ast.AST], List[ast.keyword]]:
+def _find_keyword(keywords: List[ast.keyword], name: str) ->Tuple[Optional[
+    ast.AST], List[ast.keyword]]:
     """Find an argument in a keyword list.
 
     Returns:
         [type]: The argument or None if not found.
     """
-    for kw in keywords:
+    for i, kw in enumerate(keywords):
         if kw.arg == name:
-            new_kw = list(keywords)
-            new_kw.remove(kw)
-            return kw.value, new_kw
+            return kw.value, keywords[:i] + keywords[i+1:]
     return None, keywords
 
 
