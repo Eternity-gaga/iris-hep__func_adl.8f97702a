@@ -76,7 +76,7 @@ class ObjectStream(Generic[T]):
     @property
     def item_type(self) -> Type:
         "Returns the type of the item this is a stream of. None if not known."
-        return self._item_type
+        return self._item_type or str
 
     @property
     def query_ast(self) -> ast.expr:
