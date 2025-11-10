@@ -11,17 +11,20 @@ class argument_stack:
     """
 
     def __init__(self):
-        self._arg_transformer: List[Dict[str, ast.AST]] = [{}]
+        """Initialize the stack with an empty list of frames"""
+        self._frames: List[Dict[str, ast.AST]] = []
 
     def push_stack_frame(self):
-        "Create a new frame in which to define variables"
-        self._arg_transformer.append({})
+        """Create a new frame in which to define variables"""
+        self._frames.append({})
 
     def pop_stack_frame(self):
-        "Remove the top most stack frame and discard the variables defined there"
-        del self._arg_transformer[-1]
+        """Remove the top most stack frame and discard the variables defined there"""
+        if self._frames:
+            self._frames.pop()
 
-    def lookup_name(self, name: str, default: Optional[ast.AST] = None) -> Optional[ast.AST]:
+    def lookup_name(self, name: str, default: Optional[ast.AST]=None
+        ) -> Optional[ast.AST]:
         """
         Look up name starting from the deepest frame
         on up until it is found.
@@ -29,14 +32,16 @@ class argument_stack:
         name - the name we should look up. Any object that can be a key in a dict
         default - returned if `name` can't be found.
         """
-        for frames in reversed(self._arg_transformer):
-            if name in frames:
-                return frames[name]
+        # Search from top (most recent) frame to bottom
+        for frame in reversed(self._frames):
+            if name in frame:
+                return frame[name]
         return default
 
     def define_name(self, name: str, val: ast.AST):
-        "Add a definition to the current deepest stack frame"
-        self._arg_transformer[-1][name] = val
+        """Add a definition to the current deepest stack frame"""
+        if self._frames:
+            self._frames[-1][name] = val
 
 
 class stack_frame:
