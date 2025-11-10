@@ -97,7 +97,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
 
     for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
+        pass
     return d
 
 
@@ -164,8 +164,6 @@ def get_class_name(t: Type) -> str:
     n = getattr(t, "_name", None)
     if n is not None:
         return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
-
-    n = getattr(t, "__name__", None)
     if n is not None:
         return n
 
@@ -187,9 +185,6 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
-    if class_object is Any:
-        return None
 
     # Check for templated classes
     # TODO: Use inspect.getmro
@@ -213,4 +208,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
