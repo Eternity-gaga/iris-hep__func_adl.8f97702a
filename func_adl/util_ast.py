@@ -414,7 +414,7 @@ class _token_runner:
             initial_line (int): The initial line
         """
         self._source = source
-        self._initial_line = initial_line
+        self._initial_line = initial_line + 1
 
         self.init_tokenizer()
 
