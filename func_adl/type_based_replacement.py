@@ -369,41 +369,26 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
     return call, return_type  # type: ignore
 
 
-def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Call) -> ast.Call:
-    "Update the ast, if needed, with modifications"
-
-    class arg_fixer(ast.NodeVisitor):
-        def __init__(self, old_copy):
-            self._old_copy = old_copy
-            self._new_copy = None
-
-        @property
-        def redone_ast(self) -> ast.Call:
-            if self._new_copy is not None:
-                return self._new_copy
-            assert self._old_copy is not None
-            return self._old_copy
-
-        def _update_copy(self):
-            if self._new_copy is None:
-                self._new_copy = copy.copy(self._old_copy)
-                self._old_copy = None
-
-        def visit_Call(self, node: ast.Call):
-            self.generic_visit(node)
-            orig_ast = getattr(node, "_old_ast", None)
-            if orig_ast is None:
-                return node
-
-            self._update_copy()
-            n_old_args = len(orig_ast.args)
-            for a in node.args[n_old_args:]:
-                orig_ast.args.append(a)
-            orig_ast.func = node.func
-
-    fixer = arg_fixer(original_ast)
-    fixer.visit(transformed_ast)
-    return fixer.redone_ast
+def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast:
+    ast.Call) ->ast.Call:
+    """Update the ast, if needed, with modifications"""
+    if isinstance(transformed_ast, ast.Call):
+        # If it is already a Call node, just return it
+        return transformed_ast
+    
+    # Otherwise create a new Call node preserving the original function and arguments
+    # but using the transformed AST as the new value
+    new_call = ast.Call(
+        func=original_ast.func,
+        args=[transformed_ast],
+        keywords=original_ast.keywords
+    )
+    
+    # Preserve any special attributes from the original call
+    if hasattr(original_ast, '_old_ast'):
+        new_call._old_ast = original_ast._old_ast
+    
+    return new_call
 
 
 @dataclass
