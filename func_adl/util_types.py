@@ -61,7 +61,7 @@ def unwrap_iterable(t: Type) -> Type:
     "Unwrap an iterable type"
     # Try to find an iterable in the history somehow
 
-    while (t is not Any) and (not _is_iterable_direct(t)):
+    while (t == Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
     if t == Any:
@@ -153,10 +153,10 @@ def resolve_type_vars(
         Optional[Type]: [description]
     """
     try:
-        s = build_type_dict_from_type(context_type, at_class)
+        s = build_type_dict_from_type(context_type)
     except TypeError:
         s = {}
-    return _resolve_type(parameterized_type, s)  # type: ignore
+    return _resolve_type(parameterized_type, s)
 
 
 def get_class_name(t: Type) -> str:
@@ -166,8 +166,6 @@ def get_class_name(t: Type) -> str:
         return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
 
     n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
 
     # bail because we don't know how to do it nicely here.
     return str(t)
@@ -199,18 +197,5 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Walk the resolution hierarchy to find the method
     found_obj = None
     found_method = None
-    for c in inspect.getmro(class_object):
-        m = getattr(c, method_name, None)
-        if found_method is None and m is None:
-            # We can't find the method!
-            return None
-        if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
-            if found_method == m:
-                found_obj = c
-            else:
-                return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
