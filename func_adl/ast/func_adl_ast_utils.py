@@ -46,8 +46,6 @@ class FuncADLNodeTransformer(ast.NodeTransformer):
         and its arguments if such a call exists.
         """
         func_name, args = unpack_Call(node)
-        if func_name is None:
-            return self.generic_visit(node)
 
         visitor = getattr(self, f"call_{func_name}", None)
         if visitor is None:
