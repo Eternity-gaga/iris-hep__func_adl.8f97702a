@@ -40,11 +40,33 @@ def _local_simplification(a: ast.Lambda) -> ast.Lambda:
     """Simplify the AST by removing unnecessary statements and
     syntatic sugar
     """
-    from func_adl.ast.syntatic_sugar import resolve_syntatic_sugar
-
-    r = resolve_syntatic_sugar(a)
-    assert isinstance(r, ast.Lambda), "resolve_syntatic_sugar must return a lambda"
-    return r
+    # Make a copy of the input AST to avoid modifying the original
+    simplified = copy.deepcopy(a)
+    
+    # Check if the body is a simple expression that can be simplified
+    if isinstance(simplified.body, ast.Expr):
+        # If the expression is just a name or constant, no simplification needed
+        if isinstance(simplified.body.value, (ast.Name, ast.Constant)):
+            return simplified
+            
+        # Handle cases where there are redundant parentheses
+        if isinstance(simplified.body.value, ast.Tuple):
+            # If tuple has only one element, unwrap it
+            if len(simplified.body.value.elts) == 1:
+                simplified.body = ast.Expr(value=simplified.body.value.elts[0])
+                
+    # Handle nested expressions that can be flattened
+    if isinstance(simplified.body, ast.Expr) and isinstance(simplified.body.value, ast.Call):
+        # Check if the call is just passing through arguments
+        func = simplified.body.value.func
+        if isinstance(func, ast.Name) and func.id == simplified.args.args[0].arg:
+            if len(simplified.body.value.args) == 1:
+                if isinstance(simplified.body.value.args[0], ast.Name):
+                    if simplified.body.value.args[0].id == simplified.args.args[0].arg:
+                        # This is just identity function (x: x(x)), return the argument directly
+                        simplified.body = ast.Expr(value=ast.Name(id=simplified.args.args[0].arg))
+    
+    return simplified
 
 
 class ObjectStream(Generic[T]):
