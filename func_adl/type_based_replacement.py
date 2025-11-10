@@ -385,9 +385,17 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
             return self._old_copy
 
         def _update_copy(self):
-            if self._new_copy is None:
-                self._new_copy = copy.copy(self._old_copy)
-                self._old_copy = None
+            """Update the internal copy of the AST node with modifications from the transformed node.
+    
+            Creates a new copy of the original AST node that incorporates any changes made during
+            transformation, particularly additional arguments that may have been added.
+            """
+            if self._new_copy is None and hasattr(self._old_copy, '_old_ast'):
+                # Create a new copy of the original node
+                self._new_copy = copy.copy(self._old_copy._old_ast)
+                # Update it with changes from the transformed node
+                self._new_copy.args = list(self._old_copy._old_ast.args)
+                self._new_copy.func = self._old_copy.func
 
         def visit_Call(self, node: ast.Call):
             self.generic_visit(node)
