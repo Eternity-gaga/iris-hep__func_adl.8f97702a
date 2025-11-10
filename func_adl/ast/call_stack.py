@@ -46,7 +46,7 @@ class stack_frame:
     """
 
     def __init__(self, arg_stack):
-        self._arg_stack = arg_stack
+        self._arg_stack = list(arg_stack)
 
     def __enter__(self):
         self._arg_stack.push_stack_frame()
