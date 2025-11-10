@@ -96,7 +96,6 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
     class _finder(ast.NodeVisitor):
         def __init__(self):
             self.ds: Optional[ast.Call] = None
-            self._found = None
 
         @property
         def found(self) -> Optional[Any]:
