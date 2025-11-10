@@ -108,7 +108,8 @@ class FuncADLIndexError(Exception):
     """If we are doing an indexing operation and we are out of range, throw this."""
 
     def __init__(self, msg):
-        Exception.__init__(self, msg)
+        """Initialize the exception with the given error message"""
+        super().__init__(msg)
 
 
 def _is_method_call_on_first(node: ast.Call):
