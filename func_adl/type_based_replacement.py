@@ -464,26 +464,147 @@ def remap_by_types(
     S = TypeVar("S")
 
     class type_transformer(ast.NodeTransformer, Generic[S]):
-        def __init__(self, o_stream: ObjectStream[S]):
-            self._stream = o_stream
-            self._found_types: Dict[Union[str, Any], Union[type, Any]] = dict(var_type_mapping)
 
-        @property
-        def stream(self) -> ObjectStream[S]:
-            return self._stream  # type: ignore
+        def visit_UnaryOp(self, node: ast.UnaryOp) -> Any:
+            t_node = self.generic_visit(node)
+            self._found_types[node] = self._found_types[node.operand]
+            self._found_types[t_node] = self._found_types[node.operand]
+            return t_node
 
-        def lookup_type(self, name: Union[str, object]) -> Type:
-            "Return the type for a node, Any if we do not know about it"
-            t = self._found_types.get(name, None)
-            if t is not None:
-                return t  # type: ignore
-            if not isinstance(name, ast.AST):
-                return Any  # type: ignore
+        def visit_IfExp(self, node: ast.IfExp) -> Any:
+            t_node = self.generic_visit(node)
+            assert isinstance(t_node, ast.IfExp)
+            t_true = self.lookup_type(t_node.body)
+            t_false = self.lookup_type(t_node.orelse)
 
-            # It could be we can determine the type from this ast.
-            return Any  # type: ignore
+            final_type = Any
+            if t_true == t_false:
+                final_type = t_true
+            elif t_true in [int, float, Any] and t_false in [int, float, Any]:
+                final_type = float
+            else:
+                raise ValueError(
+                    f"IfExp branches have different types: {t_true} and {t_false}"
+                    " - must be compatible"
+                )
+            self._found_types[node] = final_type
+            self._found_types[t_node] = final_type
+            return t_node
 
-            return t  # type: ignore
+        def visit_Attribute(self, node: ast.Attribute) -> Any:
+            t_node = self.generic_visit(node)
+            assert isinstance(t_node, ast.Attribute)
+            # If this is a dict reference, then figure out what the
+            # type is for that value of the dict.
+            if isinstance(t_node.value, ast.Dict):
+                key = t_node.attr
+                key_index = [
+                    e for e, k in enumerate(t_node.value.keys) if k.value == key  # type: ignore
+                ]
+                if len(key_index) == 0:
+                    if t_node.attr.lower() == "zip":
+                        return t_node
+                    raise ValueError(f"Key {key} not found in dict expression!!")
+                value = t_node.value.values[key_index[0]]
+                self._found_types[node] = self.lookup_type(value)
+            elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
+                dc_types = get_type_hints(dc)
+                if node.attr not in dc_types:
+                    raise ValueError(f"Key {node.attr} not found in dataclass/dictionary {dc}")
+                self._found_types[node] = dc_types[node.attr]
+            return t_node
+
+        def visit_Call(self, node: ast.Call) -> ast.AST:
+            t_node = self.generic_visit(node)
+            assert isinstance(t_node, ast.Call)
+            if isinstance(t_node.func, ast.Attribute):
+                # Do we know the type of the value?
+                found_type = self.lookup_type(t_node.func.value)
+                if found_type is not None:
+                    t_node = self.process_method_call(t_node, found_type)
+            elif isinstance(t_node.func, ast.Name):
+                if t_node.func.id in _global_functions:
+                    t_node = self.process_function_call(t_node, _global_functions[t_node.func.id])
+            elif isinstance(t_node.func, ast.Subscript):
+                if isinstance(t_node.func.value, ast.Attribute):
+                    found_type = self.lookup_type(t_node.func.value.value)
+                    if found_type is not None:
+                        t_node = self.process_parameterized_method_call(
+                            t_node,
+                            found_type,
+                            t_node.func.value.attr,
+                            t_node.func.slice,
+                            t_node.func.value,
+                        )
+            return t_node
+
+        def process_parameterized_method_call(
+            self,
+            node: ast.Call,
+            obj_type: Type,
+            attr_name: str,
+            slice: ast._SliceT,  # type: ignore
+            func: ast.Attribute,
+        ) -> ast.Call:
+            "Process a obj.method[param, param, ...](args) style call"
+            # Fetch property, make sure it has info attached to it
+            prop = getattr(obj_type, attr_name)
+            callback_info = _g_parameterized_callbacks.get(prop, None)
+            if callback_info is None:
+                raise ValueError(
+                    f'Property "{obj_type}{attr_name}" was not decorated with '
+                    "func_adl_parameterize d_call. Malformed object or usage."
+                )
+
+            # Get the parameters from the subscript
+            parameters = ast.literal_eval(slice)
+
+            # rebuild the expression, removing the slice operation and turning this into a
+            # "normal" call.
+            t_node = ast.Call(func, node.args, node.keywords)
+
+            # Run the callback processing
+            r_stream, r_node, return_type = callback_info.callback(self.stream, t_node, parameters)
+            self._stream = r_stream
+
+            # Mark this ast with the fact we've updated it.
+            # TODO: Make sure this is done (and tested) for all aspects of the different
+            #       types of function calls (functions, regular methods, etc.)
+            r_node._old_ast = node  # type: ignore
+
+            self._found_types[r_node] = return_type
+            self._found_types[node] = return_type
+
+            return r_node
+
+        def visit_Subscript(self, node: ast.Subscript) -> Any:
+            t_node = self.generic_visit(node)
+            assert isinstance(t_node, ast.Subscript)
+            if isinstance(t_node.value, ast.Tuple):
+                _slice = t_node.slice
+                if not isinstance(_slice, ast.Constant):
+                    raise ValueError(
+                        f"Slices must be indexable constants only - {ast.dump(_slice)} is not "
+                        "valid."
+                    )
+                index = _slice.value
+                if len(t_node.value.elts) <= index:
+                    raise ValueError(f"Index {index} out of range for {ast.dump(node.value)}")
+                self._found_types[node] = self.lookup_type(t_node.value.elts[index])
+                self._found_types[t_node] = self.lookup_type(t_node.value.elts[index])
+            elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
+                dc_types = get_type_hints(dc)
+                _slice = ast.literal_eval(t_node.slice)
+                if _slice not in dc_types:
+                    raise ValueError(
+                        f"Key {ast.unparse(t_node.slice)} not found in dataclass/dictionary {dc}"
+                    )
+                self._found_types[node] = dc_types[_slice]
+            else:
+                inner_type = unwrap_iterable(self.lookup_type(t_node.value))
+                self._found_types[node] = inner_type
+                self._found_types[t_node] = inner_type
+            return t_node
 
         def process_method_call_on_stream_obj(
             self,
@@ -537,6 +658,36 @@ def remap_by_types(
 
             return call_node, r
 
+        def process_function_call(self, node: ast.Call, func_info: _FuncAdlFunction) -> ast.AST:
+            # Make reference copies that we'll populate as we go
+            r_node = node
+
+            try:
+                # Deal with default arguments and the method signature
+                r_node, return_annotation = _fill_in_default_arguments(func_info.function, r_node)
+
+                # See if someone wants to process the call
+                if func_info.processor_function is not None:
+                    r_stream, r_node = func_info.processor_function(self.stream, r_node)
+                    assert isinstance(r_node, ast.AST)
+                    self._stream = r_stream
+
+                # And if we have a return annotation, then we should record it!
+                # We do it this late because we might be changing the `r_node`
+                # value above!
+                self._found_types[r_node] = return_annotation
+                self._found_types[node] = return_annotation
+
+                return r_node
+            except Exception as e:
+                raise ValueError(
+                    f"Error processing function call {node} on "
+                    f"function {func_info.function.__name__} ({str(e)})"
+                ) from e
+        def __init__(self, o_stream: ObjectStream[S]):
+            self._stream = o_stream
+            self._found_types: Dict[Union[str, Any], Union[type, Any]] = dict(var_type_mapping)
+
         def type_follow_in_callbacks(
             self, m_name: str, call_site_info: _MethodObjectCandidate, r_node: ast.Call
         ) -> Optional[_MethodTypeReturnInfo]:
@@ -577,26 +728,53 @@ def remap_by_types(
 
             return None
 
-        def process_method_callbacks(self, obj_type: type, node: ast.AST, call_method) -> ast.Call:
-            """Call any callbacks that the object has registered. This might change
-            the ast.
+        def visit_Compare(self, node: ast.Compare) -> Any:
+            t_node = self.generic_visit(node)
+            self._found_types[node] = bool
+            self._found_types[t_node] = bool
+            return t_node
 
-            Args:
-                obj_type (type): The type of the object
-                node (ast.AST): The ast node of the call site
-                call_method (_type_): The method. This is the method that was called
+        @property
+        def stream(self) -> ObjectStream[S]:
+            return self._stream  # type: ignore
 
-            Returns:
-                ast.AST: The updated (or not) ast.
-            """
-            for base_obj in [obj_type, call_method]:
-                attr = getattr(base_obj, "_func_adl_type_info", None)
-                if attr is not None:
-                    r_stream, node = attr(self.stream, node)
-                    assert isinstance(node, ast.AST)
-                    self._stream = r_stream
+        def visit_BoolOp(self, node: ast.BoolOp) -> Any:
+            t_node = super().generic_visit(node)
+            self._found_types[node] = bool
+            self._found_types[t_node] = bool
 
-            assert isinstance(node, ast.Call)
+            return t_node
+
+        def visit_Lambda(self, node: ast.Lambda) -> Any:
+            "Prevent looking into a lambda until we actually call it"
+            self._found_types[node] = Callable
+            return node
+
+        def lookup_type(self, name: Union[str, object]) -> Type:
+            "Return the type for a node, Any if we do not know about it"
+            t = self._found_types.get(name, None)
+            if t is not None:
+                return t  # type: ignore
+            if not isinstance(name, ast.AST):
+                return Any  # type: ignore
+
+            # It could be we can determine the type from this ast.
+            return Any  # type: ignore
+
+            return t  # type: ignore
+
+        def visit_Name(self, node: ast.Name) -> ast.Name:
+            if node.id in self._found_types:
+                self._found_types[node] = self._found_types[node.id]
+            elif node.id in _global_functions:
+                self._found_types[node] = Callable
+            else:
+                logging.getLogger(__name__).warning(f"Unknown type for name {node.id}")
+                self._found_types[node] = Any
+            return node
+
+        def visit_Constant(self, node: ast.Constant) -> Any:
+            self._found_types[node] = type(node.value)
             return node
 
         def process_method_call(self, node: ast.Call, obj_type: type) -> ast.AST:
@@ -709,105 +887,39 @@ def remap_by_types(
 
             return r_node
 
-        def process_function_call(self, node: ast.Call, func_info: _FuncAdlFunction) -> ast.AST:
-            # Make reference copies that we'll populate as we go
-            r_node = node
+        def process_method_callbacks(self, obj_type: type, node: ast.AST, call_method) -> ast.Call:
+            """Call any callbacks that the object has registered. This might change
+            the ast.
 
-            try:
-                # Deal with default arguments and the method signature
-                r_node, return_annotation = _fill_in_default_arguments(func_info.function, r_node)
+            Args:
+                obj_type (type): The type of the object
+                node (ast.AST): The ast node of the call site
+                call_method (_type_): The method. This is the method that was called
 
-                # See if someone wants to process the call
-                if func_info.processor_function is not None:
-                    r_stream, r_node = func_info.processor_function(self.stream, r_node)
-                    assert isinstance(r_node, ast.AST)
+            Returns:
+                ast.AST: The updated (or not) ast.
+            """
+            for base_obj in [obj_type, call_method]:
+                attr = getattr(base_obj, "_func_adl_type_info", None)
+                if attr is not None:
+                    r_stream, node = attr(self.stream, node)
+                    assert isinstance(node, ast.AST)
                     self._stream = r_stream
 
-                # And if we have a return annotation, then we should record it!
-                # We do it this late because we might be changing the `r_node`
-                # value above!
-                self._found_types[r_node] = return_annotation
-                self._found_types[node] = return_annotation
-
-                return r_node
-            except Exception as e:
-                raise ValueError(
-                    f"Error processing function call {node} on "
-                    f"function {func_info.function.__name__} ({str(e)})"
-                ) from e
-
-        def process_parameterized_method_call(
-            self,
-            node: ast.Call,
-            obj_type: Type,
-            attr_name: str,
-            slice: ast._SliceT,  # type: ignore
-            func: ast.Attribute,
-        ) -> ast.Call:
-            "Process a obj.method[param, param, ...](args) style call"
-            # Fetch property, make sure it has info attached to it
-            prop = getattr(obj_type, attr_name)
-            callback_info = _g_parameterized_callbacks.get(prop, None)
-            if callback_info is None:
-                raise ValueError(
-                    f'Property "{obj_type}{attr_name}" was not decorated with '
-                    "func_adl_parameterize d_call. Malformed object or usage."
-                )
-
-            # Get the parameters from the subscript
-            parameters = ast.literal_eval(slice)
-
-            # rebuild the expression, removing the slice operation and turning this into a
-            # "normal" call.
-            t_node = ast.Call(func, node.args, node.keywords)
-
-            # Run the callback processing
-            r_stream, r_node, return_type = callback_info.callback(self.stream, t_node, parameters)
-            self._stream = r_stream
-
-            # Mark this ast with the fact we've updated it.
-            # TODO: Make sure this is done (and tested) for all aspects of the different
-            #       types of function calls (functions, regular methods, etc.)
-            r_node._old_ast = node  # type: ignore
-
-            self._found_types[r_node] = return_type
-            self._found_types[node] = return_type
-
-            return r_node
-
-        def visit_Call(self, node: ast.Call) -> ast.AST:
-            t_node = self.generic_visit(node)
-            assert isinstance(t_node, ast.Call)
-            if isinstance(t_node.func, ast.Attribute):
-                # Do we know the type of the value?
-                found_type = self.lookup_type(t_node.func.value)
-                if found_type is not None:
-                    t_node = self.process_method_call(t_node, found_type)
-            elif isinstance(t_node.func, ast.Name):
-                if t_node.func.id in _global_functions:
-                    t_node = self.process_function_call(t_node, _global_functions[t_node.func.id])
-            elif isinstance(t_node.func, ast.Subscript):
-                if isinstance(t_node.func.value, ast.Attribute):
-                    found_type = self.lookup_type(t_node.func.value.value)
-                    if found_type is not None:
-                        t_node = self.process_parameterized_method_call(
-                            t_node,
-                            found_type,
-                            t_node.func.value.attr,
-                            t_node.func.slice,
-                            t_node.func.value,
-                        )
-            return t_node
-
-        def visit_Lambda(self, node: ast.Lambda) -> Any:
-            "Prevent looking into a lambda until we actually call it"
-            self._found_types[node] = Callable
+            assert isinstance(node, ast.Call)
             return node
 
-        def visit_UnaryOp(self, node: ast.UnaryOp) -> Any:
+        def visit_Dict(self, node: ast.Dict) -> Any:
             t_node = self.generic_visit(node)
-            self._found_types[node] = self._found_types[node.operand]
-            self._found_types[t_node] = self._found_types[node.operand]
+            assert isinstance(t_node, ast.Dict)
+
+            fields: List[Tuple[str, type]] = [
+                (ast.literal_eval(f), self.lookup_type(v))  # type: ignore
+                for f, v in zip(t_node.keys, t_node.values)
+            ]
+            dict_dataclass = make_dataclass("dict_dataclass", fields)
+
+            self._found_types[t_node] = dict_dataclass
             return t_node
 
         def visit_BinOp(self, node: ast.BinOp) -> Any:
@@ -829,118 +941,6 @@ def remap_by_types(
                 self._found_types[node] = int
                 self._found_types[t_node] = int
 
-            return t_node
-
-        def visit_BoolOp(self, node: ast.BoolOp) -> Any:
-            t_node = super().generic_visit(node)
-            self._found_types[node] = bool
-            self._found_types[t_node] = bool
-
-            return t_node
-
-        def visit_Compare(self, node: ast.Compare) -> Any:
-            t_node = self.generic_visit(node)
-            self._found_types[node] = bool
-            self._found_types[t_node] = bool
-            return t_node
-
-        def visit_IfExp(self, node: ast.IfExp) -> Any:
-            t_node = self.generic_visit(node)
-            assert isinstance(t_node, ast.IfExp)
-            t_true = self.lookup_type(t_node.body)
-            t_false = self.lookup_type(t_node.orelse)
-
-            final_type = Any
-            if t_true == t_false:
-                final_type = t_true
-            elif t_true in [int, float, Any] and t_false in [int, float, Any]:
-                final_type = float
-            else:
-                raise ValueError(
-                    f"IfExp branches have different types: {t_true} and {t_false}"
-                    " - must be compatible"
-                )
-            self._found_types[node] = final_type
-            self._found_types[t_node] = final_type
-            return t_node
-
-        def visit_Subscript(self, node: ast.Subscript) -> Any:
-            t_node = self.generic_visit(node)
-            assert isinstance(t_node, ast.Subscript)
-            if isinstance(t_node.value, ast.Tuple):
-                _slice = t_node.slice
-                if not isinstance(_slice, ast.Constant):
-                    raise ValueError(
-                        f"Slices must be indexable constants only - {ast.dump(_slice)} is not "
-                        "valid."
-                    )
-                index = _slice.value
-                if len(t_node.value.elts) <= index:
-                    raise ValueError(f"Index {index} out of range for {ast.dump(node.value)}")
-                self._found_types[node] = self.lookup_type(t_node.value.elts[index])
-                self._found_types[t_node] = self.lookup_type(t_node.value.elts[index])
-            elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
-                dc_types = get_type_hints(dc)
-                _slice = ast.literal_eval(t_node.slice)
-                if _slice not in dc_types:
-                    raise ValueError(
-                        f"Key {ast.unparse(t_node.slice)} not found in dataclass/dictionary {dc}"
-                    )
-                self._found_types[node] = dc_types[_slice]
-            else:
-                inner_type = unwrap_iterable(self.lookup_type(t_node.value))
-                self._found_types[node] = inner_type
-                self._found_types[t_node] = inner_type
-            return t_node
-
-        def visit_Name(self, node: ast.Name) -> ast.Name:
-            if node.id in self._found_types:
-                self._found_types[node] = self._found_types[node.id]
-            elif node.id in _global_functions:
-                self._found_types[node] = Callable
-            else:
-                logging.getLogger(__name__).warning(f"Unknown type for name {node.id}")
-                self._found_types[node] = Any
-            return node
-
-        def visit_Dict(self, node: ast.Dict) -> Any:
-            t_node = self.generic_visit(node)
-            assert isinstance(t_node, ast.Dict)
-
-            fields: List[Tuple[str, type]] = [
-                (ast.literal_eval(f), self.lookup_type(v))  # type: ignore
-                for f, v in zip(t_node.keys, t_node.values)
-            ]
-            dict_dataclass = make_dataclass("dict_dataclass", fields)
-
-            self._found_types[t_node] = dict_dataclass
-            return t_node
-
-        def visit_Constant(self, node: ast.Constant) -> Any:
-            self._found_types[node] = type(node.value)
-            return node
-
-        def visit_Attribute(self, node: ast.Attribute) -> Any:
-            t_node = self.generic_visit(node)
-            assert isinstance(t_node, ast.Attribute)
-            # If this is a dict reference, then figure out what the
-            # type is for that value of the dict.
-            if isinstance(t_node.value, ast.Dict):
-                key = t_node.attr
-                key_index = [
-                    e for e, k in enumerate(t_node.value.keys) if k.value == key  # type: ignore
-                ]
-                if len(key_index) == 0:
-                    if t_node.attr.lower() == "zip":
-                        return t_node
-                    raise ValueError(f"Key {key} not found in dict expression!!")
-                value = t_node.value.values[key_index[0]]
-                self._found_types[node] = self.lookup_type(value)
-            elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
-                dc_types = get_type_hints(dc)
-                if node.attr not in dc_types:
-                    raise ValueError(f"Key {node.attr} not found in dataclass/dictionary {dc}")
-                self._found_types[node] = dc_types[node.attr]
             return t_node
 
     tt = type_transformer(o_stream)
