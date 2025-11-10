@@ -222,7 +222,8 @@ class ObjectStreamInternalMethods(ObjectStream[StreamItem]):
         super().__init__(a, item_type)  # type: ignore
 
     @property
-    def item_type(self) -> Type:
+    def item_type(self) ->Type:
+        """Return the type of items in this stream"""
         return self._item_type
 
     def First(self) -> StreamItem:
