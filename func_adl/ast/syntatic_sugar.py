@@ -68,15 +68,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                 lambda_body = a
             return a
 
-        def visit_ListComp(self, node: ast.ListComp) -> Any:
-            "Translate a list comprehension into a Select statement"
-            a = self.generic_visit(node)
-
-            if isinstance(a, ast.ListComp):
-                a = self.resolve_generator(a.elt, a.generators, node)
-
-            return a
-
         def visit_GeneratorExp(self, node: ast.GeneratorExp) -> Any:
             "Translate a generator into a Select statement"
             a = self.generic_visit(node)
@@ -124,6 +115,15 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                 keys=arg_names,  # type: ignore
                 values=arg_values,
             )
+
+        def visit_ListComp(self, node: ast.ListComp) -> Any:
+            "Translate a list comprehension into a Select statement"
+            a = self.generic_visit(node)
+
+            if isinstance(a, ast.ListComp):
+                a = self.resolve_generator(a.elt, a.generators, node)
+
+            return a
 
         def visit_Call(self, node: ast.Call) -> Any:
             """
