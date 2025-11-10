@@ -880,6 +880,10 @@ def remap_by_types(
                 self._found_types[node] = self.lookup_type(t_node.value.elts[index])
                 self._found_types[t_node] = self.lookup_type(t_node.value.elts[index])
             elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
+                inner_type = unwrap_iterable(self.lookup_type(t_node.value))
+                self._found_types[node] = inner_type
+                self._found_types[t_node] = inner_type
+            else:
                 dc_types = get_type_hints(dc)
                 _slice = ast.literal_eval(t_node.slice)
                 if _slice not in dc_types:
@@ -887,20 +891,16 @@ def remap_by_types(
                         f"Key {ast.unparse(t_node.slice)} not found in dataclass/dictionary {dc}"
                     )
                 self._found_types[node] = dc_types[_slice]
-            else:
-                inner_type = unwrap_iterable(self.lookup_type(t_node.value))
-                self._found_types[node] = inner_type
-                self._found_types[t_node] = inner_type
             return t_node
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
             if node.id in self._found_types:
                 self._found_types[node] = self._found_types[node.id]
             elif node.id in _global_functions:
-                self._found_types[node] = Callable
-            else:
                 logging.getLogger(__name__).warning(f"Unknown type for name {node.id}")
                 self._found_types[node] = Any
+            else:
+                self._found_types[node] = Callable
             return node
 
         def visit_Dict(self, node: ast.Dict) -> Any:
