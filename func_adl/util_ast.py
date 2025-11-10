@@ -337,7 +337,8 @@ def global_getclosurevars(f: Callable) -> inspect.ClosureVars:
 
     # Now, add all the globals that we might know about in case they are also
     # referenced inside this a nested lambda.
-    cv.globals.update(f.__globals__)  # type: ignore
+    if hasattr(f, '__globals__'):
+        cv.globals.update(f.__globals__)  # type: ignore
 
     return cv
 
