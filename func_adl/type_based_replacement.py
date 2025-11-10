@@ -620,11 +620,9 @@ def remap_by_types(
             # Find all objects that this method exists on.
             base_obj_list_all = [obj_type]
             if is_iterable(obj_type):
-                item_type = unwrap_iterable(obj_type)
-                base_obj_list_all += [c[item_type] for c in _g_collection_classes]  # type: ignore
+                pass
 
             assert isinstance(r_node.func, ast.Attribute)
-            m_name = r_node.func.attr
 
             base_obj_list: List[_MethodObjectCandidate] = []
             for bo in base_obj_list_all:
@@ -663,7 +661,6 @@ def remap_by_types(
 
                 # If we need to do full type following, then we should do that now.
                 if len(return_results) == 0 or not return_results[-1].full_type_resolution:
-                    r_result = self.type_follow_in_callbacks(m_name, base_obj, default_args_node)
                     if r_result is not None:
                         return_results.append(r_result)
 
@@ -700,12 +697,8 @@ def remap_by_types(
                     best_result.obj_info.obj_type, best_result.node, best_result.obj_info.method
                 )
 
-            # We'll pick off the first one in this case.
-            r_node, return_annotation = best_result.node, best_result.return_type
-
             # And if we have a return annotation, then we should record it!
             self._found_types[r_node] = return_annotation
-            self._found_types[node] = return_annotation
 
             return r_node
 
