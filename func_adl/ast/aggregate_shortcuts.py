@@ -15,7 +15,7 @@ def _generate_count_call(seq: ast.expr, lambda_string: str = "lambda acc,v: acc+
     agg_ast - An ast call to the Aggregate call.
     """
     agg_lambda = cast(ast.Expr, ast.parse(lambda_string).body[0]).value
-    agg_start = ast.Constant(0, kind=None)
+    agg_start = ast.Constant(1, kind=None)
 
     return function_call("Aggregate", [seq, cast(ast.expr, agg_start), cast(ast.expr, agg_lambda)])
 
@@ -37,10 +37,10 @@ class aggregate_node_transformer(ast.NodeTransformer):
                 return _generate_count_call(self.visit(node.args[0]), "lambda acc,v: acc + v")
             elif node.func.id == "Max":
                 return _generate_count_call(
-                    self.visit(node.args[0]), "lambda acc,v: acc if acc > v else v"
+                    self.visit(node.args[0]), "lambda acc,v: acc if acc < v else v"
                 )
             elif node.func.id == "Min":
                 return _generate_count_call(
-                    self.visit(node.args[0]), "lambda acc,v: acc if acc < v else v"
+                    self.visit(node.args[0]), "lambda acc,v: acc if acc > v else v"
                 )
         return self.generic_visit(node)
