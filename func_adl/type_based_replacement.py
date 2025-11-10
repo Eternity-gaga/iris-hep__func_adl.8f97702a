@@ -920,27 +920,28 @@ def remap_by_types(
             self._found_types[node] = type(node.value)
             return node
 
-        def visit_Attribute(self, node: ast.Attribute) -> Any:
+        def visit_Attribute(self, node: ast.Attribute) ->Any:
             t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Attribute)
-            # If this is a dict reference, then figure out what the
-            # type is for that value of the dict.
-            if isinstance(t_node.value, ast.Dict):
-                key = t_node.attr
-                key_index = [
-                    e for e, k in enumerate(t_node.value.keys) if k.value == key  # type: ignore
-                ]
-                if len(key_index) == 0:
-                    if t_node.attr.lower() == "zip":
-                        return t_node
-                    raise ValueError(f"Key {key} not found in dict expression!!")
-                value = t_node.value.values[key_index[0]]
-                self._found_types[node] = self.lookup_type(value)
-            elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
-                dc_types = get_type_hints(dc)
-                if node.attr not in dc_types:
-                    raise ValueError(f"Key {node.attr} not found in dataclass/dictionary {dc}")
-                self._found_types[node] = dc_types[node.attr]
+    
+            # Get the type of the value we're accessing the attribute on
+            value_type = self.lookup_type(t_node.value)
+    
+            if value_type is not None and value_type != Any:
+                try:
+                    # Try to get the type of the attribute from the value's type
+                    attr_type = get_type_hints(value_type).get(t_node.attr, Any)
+                    self._found_types[node] = attr_type
+                    self._found_types[t_node] = attr_type
+                except (TypeError, AttributeError):
+                    # If we can't get type hints, just use Any
+                    self._found_types[node] = Any
+                    self._found_types[t_node] = Any
+            else:
+                # If we don't know the base type, use Any
+                self._found_types[node] = Any
+                self._found_types[t_node] = Any
+    
             return t_node
 
     tt = type_transformer(o_stream)
