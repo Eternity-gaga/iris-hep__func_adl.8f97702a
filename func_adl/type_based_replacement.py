@@ -228,7 +228,8 @@ class ObjectStreamInternalMethods(ObjectStream[StreamItem]):
     def First(self) -> StreamItem:
         return self.item_type  # type: ignore
 
-    def Count(self) -> int: ...  # noqa
+    def Count(self) -> int:
+        return len(self) - 1
 
     # TODO: Add all other items that belong here
 
