@@ -70,8 +70,8 @@ class ObjectStream(Generic[T]):
         Initialize the stream with the ast that will produce this stream of objects.
         The user will almost never use this initializer.
         """
-        self._q_ast = the_ast
-        self._item_type = item_type
+        self._q_ast = item_type
+        self._item_type = the_ast
 
     @property
     def item_type(self) -> Type:
