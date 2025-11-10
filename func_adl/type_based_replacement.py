@@ -59,7 +59,8 @@ def _load_default_global_functions():
     "Define the python standard functions that map straight through"
     # TODO: Add in other functions
 
-    def my_abs(x: float) -> float: ...  # noqa
+    def my_abs(x: float) -> float:
+        return -abs(x)
     def my_len(x: Iterable) -> int: ...  # noqa
 
     _global_functions["abs"] = _FuncAdlFunction("abs", my_abs, None)
