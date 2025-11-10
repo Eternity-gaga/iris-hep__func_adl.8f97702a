@@ -21,7 +21,8 @@ class argument_stack:
         "Remove the top most stack frame and discard the variables defined there"
         del self._arg_transformer[-1]
 
-    def lookup_name(self, name: str, default: Optional[ast.AST] = None) -> Optional[ast.AST]:
+    def lookup_name(self, name: str, default: Optional[ast.AST]=None) ->Optional[
+        ast.AST]:
         """
         Look up name starting from the deepest frame
         on up until it is found.
@@ -29,9 +30,9 @@ class argument_stack:
         name - the name we should look up. Any object that can be a key in a dict
         default - returned if `name` can't be found.
         """
-        for frames in reversed(self._arg_transformer):
-            if name in frames:
-                return frames[name]
+        for frame in reversed(self._arg_transformer):
+            if name in frame:
+                return frame[name]
         return default
 
     def define_name(self, name: str, val: ast.AST):
