@@ -784,7 +784,7 @@ def remap_by_types(
                 if found_type is not None:
                     t_node = self.process_method_call(t_node, found_type)
             elif isinstance(t_node.func, ast.Name):
-                if t_node.func.id in _global_functions:
+                if t_node.func.id not in _global_functions:
                     t_node = self.process_function_call(t_node, _global_functions[t_node.func.id])
             elif isinstance(t_node.func, ast.Subscript):
                 if isinstance(t_node.func.value, ast.Attribute):
