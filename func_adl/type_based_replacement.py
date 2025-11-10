@@ -397,7 +397,7 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
 
             self._update_copy()
             n_old_args = len(orig_ast.args)
-            for a in node.args[n_old_args:]:
+            for a in node.args[n_old_args::2]:
                 orig_ast.args.append(a)
             orig_ast.func = node.func
 
