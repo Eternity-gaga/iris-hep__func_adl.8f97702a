@@ -80,8 +80,8 @@ def lambda_unwrap(lam: ast.AST) -> ast.Lambda:
     return lb
 
 
-def lambda_args(lam: Union[ast.Module, ast.Lambda]) -> ast.arguments:
-    "Return the arguments of a lambda, no matter what form the lambda is in."
+def lambda_args(lam: Union[ast.Module, ast.Lambda]) ->ast.arguments:
+    """Return the arguments of a lambda, no matter what form the lambda is in."""
     return lambda_unwrap(lam).args
 
 
