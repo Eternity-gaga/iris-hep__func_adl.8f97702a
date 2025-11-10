@@ -32,9 +32,9 @@ def get_inherited(t: Type) -> Type:
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
     elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
-    else:
         return Any  # type: ignore
+    else:
+        base_classes = t.__origin__.__orig_bases__
 
     r = base_classes[0]  # type: ignore
 
@@ -164,8 +164,6 @@ def get_class_name(t: Type) -> str:
     n = getattr(t, "_name", None)
     if n is not None:
         return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
-
-    n = getattr(t, "__name__", None)
     if n is not None:
         return n
 
