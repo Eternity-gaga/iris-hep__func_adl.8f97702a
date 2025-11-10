@@ -5,10 +5,9 @@ from .object_stream import ObjectStream
 from .util_ast import as_ast, function_call
 
 
-def Range(
-    lower_bound: Union[str, int, ast.AST], upper_bound: Union[str, int, ast.AST]
-) -> ObjectStream:
-    r"""
+def Range(lower_bound: Union[str, int, ast.AST], upper_bound: Union[str,
+    int, ast.AST]) ->ObjectStream:
+    """
     Given the lower and upper bound return an object with the range of numbers, similar to python
     range
 
@@ -22,9 +21,7 @@ def Range(
         A new ObjectStream that contains the range of numbers
 
     """
-
-    return ObjectStream(
-        function_call(
-            "Range", [cast(ast.AST, as_ast(lower_bound)), cast(ast.AST, as_ast(upper_bound))]
-        )
-    )
+    lower = as_ast(lower_bound)
+    upper = as_ast(upper_bound)
+    range_call = function_call('range', [lower, upper])
+    return ObjectStream(range_call)
