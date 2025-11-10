@@ -46,7 +46,7 @@ class EventDataset(ObjectStream[T], ABC):
         Override in your sub-class. The infrastructure will call this to render the result
         "locally", or as requested by the AST.
         """
-        pass  # pragma: no cover
+        pass
 
 
 def find_EventDataset(a: ast.AST) -> ast.Call:
@@ -74,8 +74,6 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
             if node.func.id != "EventDataset":
                 return self.generic_visit(node)
 
-            if self.ds is not None:
-                raise Exception("AST Query has more than one EventDataset in it!")
             self.ds = node
             return node
 
