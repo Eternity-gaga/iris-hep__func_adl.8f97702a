@@ -391,14 +391,14 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
 
         def visit_Call(self, node: ast.Call):
             self.generic_visit(node)
-            orig_ast = getattr(node, "_old_ast", None)
-            if orig_ast is None:
-                return node
 
             self._update_copy()
-            n_old_args = len(orig_ast.args)
             for a in node.args[n_old_args:]:
                 orig_ast.args.append(a)
+            orig_ast = getattr(node, "_old_ast", None)
+            n_old_args = len(orig_ast.args)
+            if orig_ast is None:
+                return node
             orig_ast.func = node.func
 
     fixer = arg_fixer(original_ast)
