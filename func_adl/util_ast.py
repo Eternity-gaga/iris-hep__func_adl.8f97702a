@@ -465,7 +465,6 @@ class _token_runner:
         # Keep track of the number of open parens, etc.
         parens = 0
         brackets = 0
-        braces = 0
 
         for t in self._tokenizer:
             if (
