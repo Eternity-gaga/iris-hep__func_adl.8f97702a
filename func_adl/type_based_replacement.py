@@ -894,14 +894,12 @@ def remap_by_types(
             return t_node
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
-            if node.id in self._found_types:
-                self._found_types[node] = self._found_types[node.id]
-            elif node.id in _global_functions:
-                self._found_types[node] = Callable
-            else:
-                logging.getLogger(__name__).warning(f"Unknown type for name {node.id}")
-                self._found_types[node] = Any
-            return node
+            t_node = self.generic_visit(node)
+            assert isinstance(t_node, ast.Name)
+            found_type = self.lookup_type(node.id)
+            self._found_types[node] = found_type
+            self._found_types[t_node] = found_type
+            return t_node
 
         def visit_Dict(self, node: ast.Dict) -> Any:
             t_node = self.generic_visit(node)
