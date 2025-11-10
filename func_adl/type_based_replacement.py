@@ -387,7 +387,6 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
         def _update_copy(self):
             if self._new_copy is None:
                 self._new_copy = copy.copy(self._old_copy)
-                self._old_copy = None
 
         def visit_Call(self, node: ast.Call):
             self.generic_visit(node)
