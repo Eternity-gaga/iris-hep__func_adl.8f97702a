@@ -119,7 +119,7 @@ class ObjectStream(Generic[T]):
         from func_adl.type_based_replacement import remap_from_lambda
 
         n_stream, n_ast, rtn_type = remap_from_lambda(
-            self, _local_simplification(parse_as_ast(func, "SelectMany")), known_types
+            self, _local_simplification(parse_as_ast(func, "SelectMany")), known_types.copy()
         )
         check_ast(n_ast)
 
