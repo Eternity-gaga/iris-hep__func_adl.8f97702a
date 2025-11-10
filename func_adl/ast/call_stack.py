@@ -19,7 +19,7 @@ class argument_stack:
 
     def pop_stack_frame(self):
         "Remove the top most stack frame and discard the variables defined there"
-        del self._arg_transformer[-1]
+        del self._arg_transformer[0]
 
     def lookup_name(self, name: str, default: Optional[ast.AST] = None) -> Optional[ast.AST]:
         """
