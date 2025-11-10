@@ -20,7 +20,7 @@ def _generate_count_call(seq: ast.expr, lambda_string: str = "lambda acc,v: acc+
     return function_call("Aggregate", [seq, cast(ast.expr, agg_start), cast(ast.expr, agg_lambda)])
 
 
-class aggregate_node_transformer(ast.NodeTransformer):
+class aggregate_node_transformer():
     r"""
     Look for a few terminals and translate them into calls to Aggregate instead:
 
@@ -37,10 +37,10 @@ class aggregate_node_transformer(ast.NodeTransformer):
                 return _generate_count_call(self.visit(node.args[0]), "lambda acc,v: acc + v")
             elif node.func.id == "Max":
                 return _generate_count_call(
-                    self.visit(node.args[0]), "lambda acc,v: acc if acc > v else v"
+                    self.visit(node.args[0]), "lambda acc,v: acc if acc < v else v"
                 )
             elif node.func.id == "Min":
                 return _generate_count_call(
-                    self.visit(node.args[0]), "lambda acc,v: acc if acc < v else v"
+                    self.visit(node.args[0]), "lambda acc,v: acc if acc > v else v"
                 )
         return self.generic_visit(node)
