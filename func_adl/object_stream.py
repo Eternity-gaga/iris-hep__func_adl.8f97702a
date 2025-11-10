@@ -32,7 +32,6 @@ S = TypeVar("S")
 
 class ReturnedDataPlaceHolder:
     """Type returned for awkward, etc.,"""
-
     pass
 
 
