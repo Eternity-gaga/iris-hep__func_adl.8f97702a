@@ -89,6 +89,19 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
         def convert_call_to_dict(
             self, a: ast.Call, node: ast.AST, sig_arg_names: List[str]
         ) -> ast.AST:
+            if len(sig_arg_names) < (len(a.args) + len(a.keywords)):
+                assert isinstance(a.func, ast.Constant)
+                raise ValueError(
+                    f"Too many arguments for dataclass {a.func.value} - {ast.unparse(node)}."
+                )
+
+            for name in arg_lookup.keys():
+                if name not in sig_arg_names:
+                    assert isinstance(a.func, ast.Constant)
+                    raise ValueError(
+                        f"Argument {name} not found in dataclass {a.func.value}"
+                        f" - {ast.unparse(node)}."
+                    )
             """Translate a data class into a dictionary.
 
             Args:
@@ -98,27 +111,14 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             Returns:
                 ast.AST: The reformed AST as a dictionary
             """
-            if len(sig_arg_names) < (len(a.args) + len(a.keywords)):
-                assert isinstance(a.func, ast.Constant)
-                raise ValueError(
-                    f"Too many arguments for dataclass {a.func.value} - {ast.unparse(node)}."
-                )
+            arg_lookup = {a.arg: a.value for a in a.keywords}
+            arg_names = [ast.Constant(value=n) for n in sig_arg_names[: len(arg_values)]]
 
             arg_values = a.args
-            arg_names = [ast.Constant(value=n) for n in sig_arg_names[: len(arg_values)]]
-            arg_lookup = {a.arg: a.value for a in a.keywords}
             for name in sig_arg_names[len(arg_values) :]:
                 if name in arg_lookup:
                     arg_values.append(arg_lookup[name])
                     arg_names.append(ast.Constant(value=name))
-
-            for name in arg_lookup.keys():
-                if name not in sig_arg_names:
-                    assert isinstance(a.func, ast.Constant)
-                    raise ValueError(
-                        f"Argument {name} not found in dataclass {a.func.value}"
-                        f" - {ast.unparse(node)}."
-                    )
 
             return ast.Dict(
                 keys=arg_names,  # type: ignore
