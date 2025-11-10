@@ -461,7 +461,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         Only works if index is a number
         """
-        n = s.value
         if n is None:
             return ast.Subscript(v, s, ast.Load())  # type: ignore
         if n >= len(v.elts):
