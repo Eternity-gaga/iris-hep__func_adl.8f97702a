@@ -156,24 +156,28 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         return make_Select(source, new_selection)
 
     def visit_Select_of_SelectMany(self, parent, selection):
-        r"""
+        """
         seq.SelectMany(x: f(x)).Select(y: g(y))
         => Select(SelectMany(seq, x: f(x)), y: g(y))
         is turned into
         seq.SelectMany(x: f(x).Select(y: g(y)))
         => SelectMany(seq, x: Select(f(x), y: g(y)))
         """
-        (_, args) = unpack_Call(parent)
-        assert args is not None
-        source = args[0]
+        _, args = unpack_Call(parent)
+        assert (args is not None) and len(args) == 2
+        seq = args[0]
         func_f = args[1]
         assert isinstance(func_f, ast.Lambda)
-        func_g = selection
 
-        lambda_select = lambda_body_replace(
-            func_f, make_Select(lambda_body(func_f), func_g)
-        )  # type: ast.AST
-        return self.visit(function_call("SelectMany", [source, lambda_select]))
+        # Create a new Select inside the SelectMany's lambda
+        captured_arg = func_f.args.args[0].arg
+        captured_body = func_f.body
+        new_select = function_call("Select", [captured_body, selection])
+        new_select_lambda = lambda_build(captured_arg, new_select)
+    
+        # Create the new SelectMany with the modified lambda
+        new_select_many = function_call("SelectMany", [seq, new_select_lambda])
+        return new_select_many
 
     def call_Select(self, node: ast.Call, args: List[ast.AST]):
         r"""
