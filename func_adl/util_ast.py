@@ -254,8 +254,8 @@ def rewrite_func_as_lambda(f: ast.FunctionDef) -> ast.Lambda:
 
 class _rewrite_captured_vars(ast.NodeTransformer):
     def __init__(self, cv: inspect.ClosureVars):
-        self._lookup_dict: Dict[str, Any] = dict(cv.nonlocals)
-        self._lookup_dict.update(cv.globals)
+        self._lookup_dict: Dict[str, Any] = dict(cv.globals)
+        self._lookup_dict.update(cv.nonlocals)
         self._ignore_stack = []
 
     def visit_Name(self, node: ast.Name) -> Any:
