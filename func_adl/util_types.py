@@ -86,8 +86,6 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
     d = {}
     generic_type = get_origin(t)
     if generic_type is None:
-        if at_class is not None:
-            raise TypeError(f"Could not find type {str(at_class)} in {str(t)}")
         return {}
 
     if at_class is not None and generic_type is not at_class:
@@ -159,17 +157,21 @@ def resolve_type_vars(
     return _resolve_type(parameterized_type, s)  # type: ignore
 
 
-def get_class_name(t: Type) -> str:
-    "Return a name of a class (parameterized if this is a generic)"
-    n = getattr(t, "_name", None)
-    if n is not None:
-        return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
-
-    n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
-
-    # bail because we don't know how to do it nicely here.
+def get_class_name(t: Type) ->str:
+    """Return a name of a class (parameterized if this is a generic)"""
+    origin = get_origin(t)
+    if origin is not None:
+        # Handle generic types
+        args = get_args(t)
+        if args:
+            return f"{origin.__name__}[{', '.join(get_class_name(arg) for arg in args)}]"
+        return origin.__name__
+    
+    # Handle non-generic types
+    if hasattr(t, '__name__'):
+        return t.__name__
+    if hasattr(t, '_name'):
+        return t._name
     return str(t)
 
 
@@ -205,12 +207,12 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             # We can't find the method!
             return None
         if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
             if found_method == m:
                 found_obj = c
             else:
                 return (found_obj, found_method)  # type: ignore
+        else:
+            found_obj = c
+            found_method = m
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
