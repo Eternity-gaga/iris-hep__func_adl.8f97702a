@@ -405,6 +405,12 @@ class _line_string_reader:
 
 
 class _token_runner:
+
+    def init_tokenizer(self):
+        """Restart the tokenizer from the source and initial line"""
+        self._tokenizer = tokenize.generate_tokens(
+            _line_string_reader(self._source, self._initial_line).readline
+        )
     def __init__(self, source: List[str], initial_line: int):
         """Track the tokenizer stream - burying a few details so higher level
         can work better.
@@ -417,36 +423,6 @@ class _token_runner:
         self._initial_line = initial_line
 
         self.init_tokenizer()
-
-    def init_tokenizer(self):
-        """Restart the tokenizer from the source and initial line"""
-        self._tokenizer = tokenize.generate_tokens(
-            _line_string_reader(self._source, self._initial_line).readline
-        )
-
-    def find_identifier(
-        self, identifier: List[str], can_encounter_newline=True
-    ) -> Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]:
-        """Find the next instance of the identifier. Return the token
-        before it, and the identifier token.
-
-        Args:
-            identifier (str): The identifier to find
-            can_encounter_newline (bool, optional): Can we encounter a newline. Defaults to True.
-
-        Returns:
-            Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]: The tokens before
-            and after the identifier. None if no `identifier` is found
-        """
-        last_identifier = None
-        for t in self._tokenizer:
-            if t.type == tokenize.NAME:
-                if t.string in identifier:
-                    return last_identifier, t
-                last_identifier = t
-            if t.type == tokenize.NEWLINE and not can_encounter_newline:
-                break
-        return None, None
 
     def tokens_till(
         self, stop_condition: Dict[int, List[str]]
@@ -497,6 +473,30 @@ class _token_runner:
                 continue
 
             yield t
+
+    def find_identifier(
+        self, identifier: List[str], can_encounter_newline=True
+    ) -> Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]:
+        """Find the next instance of the identifier. Return the token
+        before it, and the identifier token.
+
+        Args:
+            identifier (str): The identifier to find
+            can_encounter_newline (bool, optional): Can we encounter a newline. Defaults to True.
+
+        Returns:
+            Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]: The tokens before
+            and after the identifier. None if no `identifier` is found
+        """
+        last_identifier = None
+        for t in self._tokenizer:
+            if t.type == tokenize.NAME:
+                if t.string in identifier:
+                    return last_identifier, t
+                last_identifier = t
+            if t.type == tokenize.NEWLINE and not can_encounter_newline:
+                break
+        return None, None
 
 
 def _get_lambda_in_stream(
