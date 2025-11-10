@@ -75,8 +75,6 @@ def remove_empty_metadata(a: ast.AST) -> ast.AST:
             if isinstance(n.func, ast.Name) and n.func.id == "MetaData":
                 if len(n.args) == 2:
                     d = ast.literal_eval(n.args[1])
-                    if isinstance(d, dict) and len(d) == 0:
-                        return n.args[0]
             return n
 
     return _cleaner().visit(a)
