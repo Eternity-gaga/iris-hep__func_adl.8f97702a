@@ -360,7 +360,7 @@ def _realign_indent(s: str) -> str:
     return "\n".join(stripped_lines)
 
 
-def _get_sourcelines(f: Callable) -> Tuple[List[str], int]:
+def _get_sourcelines(f: Callable) ->Tuple[List[str], int]:
     """Get the source lines for a function, including a lambda, and make sure
     to return all the lines that might be important.
 
@@ -373,8 +373,30 @@ def _get_sourcelines(f: Callable) -> Tuple[List[str], int]:
     Returns:
         List[str]: The source lines
     """
-    lines, start_line = inspect.findsource(f)
-    return lines, start_line
+    if f.__name__ == "<lambda>":
+        # For lambda functions, we need to get the source file and line number
+        try:
+            source_file = inspect.getsourcefile(f)
+            if source_file is None:
+                raise ValueError("Could not determine source file for lambda")
+            
+            # Get the line number where the lambda is defined
+            _, line_no = inspect.getsourcelines(f)
+            
+            # Read the entire source file
+            with open(source_file, 'r') as file:
+                source_lines = file.readlines()
+            
+            return source_lines, line_no
+        except (OSError, TypeError) as e:
+            raise ValueError(f"Could not get source for lambda: {e}")
+    else:
+        # For regular functions, use inspect.getsourcelines()
+        try:
+            source_lines, line_no = inspect.getsourcelines(f)
+            return source_lines, line_no
+        except OSError as e:
+            raise ValueError(f"Could not get source for function: {e}")
 
 
 class _line_string_reader:
