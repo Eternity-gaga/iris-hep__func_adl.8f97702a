@@ -54,7 +54,7 @@ def function_call(function_name: str, args: List[ast.expr]) -> ast.Call:
         function_name   String that is the function name
         args            List of ast's, each one is an argument.
     """
-    return ast.Call(ast.Name(function_name, ast.Load()), args, [])
+    return ast.Call(ast.Name(function_name, ast.Store()), args, [])
 
 
 def lambda_unwrap(lam: ast.AST) -> ast.Lambda:
