@@ -253,6 +253,18 @@ def rewrite_func_as_lambda(f: ast.FunctionDef) -> ast.Lambda:
 
 
 class _rewrite_captured_vars(ast.NodeTransformer):
+
+    def visit_Call(self, node: ast.Call) -> Any:
+        "If the rewritten call turns into an actual function, then we have to bail,"
+        old_func = node.func
+        rewritten_call = cast(ast.Call, super().generic_visit(node))
+        if isinstance(rewritten_call.func, ast.Constant) and not (
+            is_dataclass(rewritten_call.func.value)
+            or hasattr(rewritten_call.func.value, "_fields")
+        ):
+            rewritten_call.func = old_func
+
+        return rewritten_call
     def __init__(self, cv: inspect.ClosureVars):
         self._lookup_dict: Dict[str, Any] = dict(cv.nonlocals)
         self._lookup_dict.update(cv.globals)
@@ -299,27 +311,15 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         # If we fail, then just move on.
         return node
 
+    def is_arg(self, a_name: str) -> bool:
+        "If the arg is on the stack, then return true"
+        return any([a == a_name for frames in self._ignore_stack for a in frames])
+
     def visit_Lambda(self, node: ast.Lambda) -> Any:
         self._ignore_stack.append([a.arg for a in node.args.args])
         v = super().generic_visit(node)
         self._ignore_stack.pop()
         return v
-
-    def visit_Call(self, node: ast.Call) -> Any:
-        "If the rewritten call turns into an actual function, then we have to bail,"
-        old_func = node.func
-        rewritten_call = cast(ast.Call, super().generic_visit(node))
-        if isinstance(rewritten_call.func, ast.Constant) and not (
-            is_dataclass(rewritten_call.func.value)
-            or hasattr(rewritten_call.func.value, "_fields")
-        ):
-            rewritten_call.func = old_func
-
-        return rewritten_call
-
-    def is_arg(self, a_name: str) -> bool:
-        "If the arg is on the stack, then return true"
-        return any([a == a_name for frames in self._ignore_stack for a in frames])
 
 
 def global_getclosurevars(f: Callable) -> inspect.ClosureVars:
