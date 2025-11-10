@@ -343,8 +343,8 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         return self.visit(function_call("SelectMany", [seq, lambda_where]))
 
-    def call_Where(self, node: ast.Call, args: List[ast.AST]) -> ast.AST:
-        r"""
+    def call_Where(self, node: ast.Call, args: List[ast.AST]) ->ast.AST:
+        """
         Transformation #1:
         seq.Where(x: f(x)).Where(x: g(x))
         => Where(Where(seq, x: f(x)), y: g(y))
@@ -366,23 +366,18 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         seq.SelectMany(x: f(x).Where(y: g(y)))
         => SelectMany(seq, x: Where(f(x), g(y)))
         """
-        source = args[0]
         filter = args[1]
         assert isinstance(filter, ast.Lambda)
-
-        parent_where = self.visit(source)
-        if is_call_of(parent_where, "Where"):
-            return self.visit_Where_of_Where(parent_where, filter)
-        elif is_call_of(parent_where, "Select"):
-            return self.visit_Where_of_Select(parent_where, filter)
-        elif is_call_of(parent_where, "SelectMany"):
-            return self.visit_Where_of_SelectMany(parent_where, filter)
+        parent_select = self.visit(args[0])
+    
+        if is_call_of(parent_select, "Where"):
+            return self.visit_Where_of_Where(parent_select, filter)
+        elif is_call_of(parent_select, "Select"):
+            return self.visit_Where_of_Select(parent_select, filter)
+        elif is_call_of(parent_select, "SelectMany"):
+            return self.visit_Where_of_SelectMany(parent_select, filter)
         else:
-            f = self.visit(filter)
-            if lambda_is_true(f):
-                return parent_where
-            else:
-                return function_call("Where", [parent_where, f])
+            return function_call("Where", [parent_select, self.visit(filter)])
 
     def select_method_call_on_first(self, node: ast.Call):
         """Turn
