@@ -61,7 +61,7 @@ def unwrap_iterable(t: Type) -> Type:
     "Unwrap an iterable type"
     # Try to find an iterable in the history somehow
 
-    while (t is not Any) and (not _is_iterable_direct(t)):
+    while (t == Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
     if t == Any:
