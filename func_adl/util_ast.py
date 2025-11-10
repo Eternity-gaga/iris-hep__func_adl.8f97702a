@@ -93,7 +93,8 @@ def lambda_body(lam: Union[ast.Lambda, ast.Module]) -> ast.expr:
     return lambda_unwrap(lam).body
 
 
-def lambda_call(args: Union[str, List[str]], lam: Union[ast.Lambda, ast.Module]) -> ast.Call:
+def lambda_call(args: Union[str, List[str]], lam: Union[ast.Lambda, ast.Module]
+    ) ->ast.Call:
     """
     Create a `Call` AST that calls a lambda with the named args.
 
@@ -107,8 +108,15 @@ def lambda_call(args: Union[str, List[str]], lam: Union[ast.Lambda, ast.Module])
     """
     if isinstance(args, str):
         args = [args]
-    named_args = [ast.Name(x, ast.Load()) for x in args]
-    return ast.Call(lambda_unwrap(lam), named_args, [])  # type: ignore
+    
+    # Convert each argument name to an ast.Name node
+    arg_nodes = [ast.Name(id=arg, ctx=ast.Load()) for arg in args]
+    
+    # Unwrap the lambda if needed
+    lambda_node = lambda_unwrap(lam)
+    
+    # Create and return the Call node
+    return ast.Call(func=lambda_node, args=arg_nodes, keywords=[])
 
 
 def lambda_build(args: Union[str, List[str]], l_expr: ast.expr) -> ast.Lambda:
