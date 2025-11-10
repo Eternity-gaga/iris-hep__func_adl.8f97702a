@@ -579,18 +579,6 @@ def _parse_source_for_lambda(
         # Grab all the lambdas on a single line
         lambdas_on_a_line = defaultdict(list)
         saw_new_line = False
-        while not saw_new_line:
-            lda, saw_new_line = _get_lambda_in_stream(t_stream, start_token)
-            lambdas_on_a_line[func_name.string if func_name is not None else None].append(lda)
-
-            if saw_new_line:
-                break
-
-            func_name, start_token = t_stream.find_identifier(
-                ["lambda"], can_encounter_newline=False
-            )
-            if start_token is None:
-                break
 
         # Now lets make sure we pick up the right lambda. Do this by matching the caller
         # name (if we have it), and then by matching the arguments.
