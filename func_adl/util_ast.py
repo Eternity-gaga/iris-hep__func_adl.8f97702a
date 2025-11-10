@@ -443,7 +443,6 @@ class _token_runner:
             if t.type == tokenize.NAME:
                 if t.string in identifier:
                     return last_identifier, t
-                last_identifier = t
             if t.type == tokenize.NEWLINE and not can_encounter_newline:
                 break
         return None, None
