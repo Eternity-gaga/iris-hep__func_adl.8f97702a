@@ -22,7 +22,7 @@ def as_literal(p: Union[str, int, float, bool, None]) -> ast.Constant:
     return ast.Constant(value=p, kind=None)
 
 
-def as_ast(p_var: Any) -> ast.expr:
+def as_ast(p_var: Any) ->ast.expr:
     """Convert any python constant into an ast
 
     Args:
@@ -34,16 +34,32 @@ def as_ast(p_var: Any) -> ast.expr:
         the result will be an AST node of type ast.List.
 
     """
-    # If we are dealing with a string, we have to special case this.
-    if isinstance(p_var, str):
-        p_var = f"'{p_var}'"
-    a = ast.parse(str(p_var))
-
-    # Life out the thing inside the expression.
-    # assert isinstance(a.body[0], ast.Expr)
-    b = a.body[0]
-    assert isinstance(b, ast.Expr)
-    return b.value
+    if isinstance(p_var, ast.AST):
+        return p_var
+        
+    if p_var is None or isinstance(p_var, (bool, int, float, complex, str, bytes)):
+        return ast.Constant(value=p_var)
+        
+    if isinstance(p_var, list):
+        return ast.List(elts=[as_ast(x) for x in p_var], ctx=ast.Load())
+        
+    if isinstance(p_var, tuple):
+        return ast.Tuple(elts=[as_ast(x) for x in p_var], ctx=ast.Load())
+        
+    if isinstance(p_var, dict):
+        return ast.Dict(
+            keys=[as_ast(k) for k in p_var.keys()],
+            values=[as_ast(v) for v in p_var.values()]
+        )
+        
+    if isinstance(p_var, set):
+        return ast.Set(elts=[as_ast(x) for x in p_var])
+        
+    # Fallback - try to parse the string representation
+    try:
+        return ast.parse(str(p_var), mode='eval').body
+    except:
+        raise ValueError(f"Cannot convert {type(p_var)} to AST")
 
 
 def function_call(function_name: str, args: List[ast.expr]) -> ast.Call:
