@@ -469,8 +469,9 @@ def remap_by_types(
             self._found_types: Dict[Union[str, Any], Union[type, Any]] = dict(var_type_mapping)
 
         @property
-        def stream(self) -> ObjectStream[S]:
-            return self._stream  # type: ignore
+        def stream(self) ->ObjectStream[S]:
+            """Return the current ObjectStream being transformed"""
+            return self._stream
 
         def lookup_type(self, name: Union[str, object]) -> Type:
             "Return the type for a node, Any if we do not know about it"
