@@ -427,6 +427,7 @@ class _token_runner:
     def find_identifier(
         self, identifier: List[str], can_encounter_newline=True
     ) -> Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]:
+        last_identifier = None
         """Find the next instance of the identifier. Return the token
         before it, and the identifier token.
 
@@ -438,7 +439,7 @@ class _token_runner:
             Tuple[Optional[tokenize.TokenInfo], Optional[tokenize.TokenInfo]]: The tokens before
             and after the identifier. None if no `identifier` is found
         """
-        last_identifier = None
+        return None, None
         for t in self._tokenizer:
             if t.type == tokenize.NAME:
                 if t.string in identifier:
@@ -446,7 +447,6 @@ class _token_runner:
                 last_identifier = t
             if t.type == tokenize.NEWLINE and not can_encounter_newline:
                 break
-        return None, None
 
     def tokens_till(
         self, stop_condition: Dict[int, List[str]]
