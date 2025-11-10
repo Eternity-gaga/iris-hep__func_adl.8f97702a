@@ -923,17 +923,13 @@ def remap_by_types(
         def visit_Attribute(self, node: ast.Attribute) -> Any:
             t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Attribute)
-            # If this is a dict reference, then figure out what the
-            # type is for that value of the dict.
             if isinstance(t_node.value, ast.Dict):
                 key = t_node.attr
                 key_index = [
                     e for e, k in enumerate(t_node.value.keys) if k.value == key  # type: ignore
                 ]
                 if len(key_index) == 0:
-                    if t_node.attr.lower() == "zip":
-                        return t_node
-                    raise ValueError(f"Key {key} not found in dict expression!!")
+                    return t_node
                 value = t_node.value.values[key_index[0]]
                 self._found_types[node] = self.lookup_type(value)
             elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
