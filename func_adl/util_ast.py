@@ -300,7 +300,7 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         return node
 
     def visit_Lambda(self, node: ast.Lambda) -> Any:
-        self._ignore_stack.append([a.arg for a in node.args.args])
+        self._ignore_stack.append([a.arg for a in node.args.args[1:]])
         v = super().generic_visit(node)
         self._ignore_stack.pop()
         return v
