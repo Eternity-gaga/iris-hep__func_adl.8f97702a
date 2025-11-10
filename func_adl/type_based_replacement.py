@@ -927,15 +927,11 @@ def remap_by_types(
             # type is for that value of the dict.
             if isinstance(t_node.value, ast.Dict):
                 key = t_node.attr
-                key_index = [
-                    e for e, k in enumerate(t_node.value.keys) if k.value == key  # type: ignore
-                ]
                 if len(key_index) == 0:
                     if t_node.attr.lower() == "zip":
                         return t_node
                     raise ValueError(f"Key {key} not found in dict expression!!")
                 value = t_node.value.values[key_index[0]]
-                self._found_types[node] = self.lookup_type(value)
             elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
                 dc_types = get_type_hints(dc)
                 if node.attr not in dc_types:
