@@ -203,6 +203,18 @@ class ObjectStream(Generic[T]):
         )
 
     def QMetaData(self, metadata: Dict[str, Any]) -> ObjectStream[T]:
+        for k, v in metadata.items():
+            found_md = lookup_query_metadata(self, k)
+            add_md = False
+            if found_md is None:
+                add_md = True
+            elif found_md != v:
+                logging.getLogger(__name__).info(
+                    f'Overwriting metadata "{k}" from its old value of "{found_md}" to "{v}"'
+                )
+                add_md = True
+            if add_md:
+                q_metadata[k] = v  # type: ignore
         """Add query metadata to the current object stream.
 
         - Metadata is never transmitted to any back end
@@ -216,23 +228,11 @@ class ObjectStream(Generic[T]):
         Returns:
             ObjectStream[T]: The object stream, with metadata attached
         """
-        from .ast.meta_data import lookup_query_metadata
-
-        q_metadata = {}
-        for k, v in metadata.items():
-            found_md = lookup_query_metadata(self, k)
-            add_md = False
-            if found_md is None:
-                add_md = True
-            elif found_md != v:
-                logging.getLogger(__name__).info(
-                    f'Overwriting metadata "{k}" from its old value of "{found_md}" to "{v}"'
-                )
-                add_md = True
-            if add_md:
-                q_metadata[k] = v  # type: ignore
 
         base_ast = self.query_ast
+
+        q_metadata = {}
+        from .ast.meta_data import lookup_query_metadata
         if len(q_metadata) > 0:
             new_self = self.clone_with_new_ast(copy.copy(base_ast), self.item_type)
             new_self.query_ast._q_metadata = q_metadata  # type: ignore
