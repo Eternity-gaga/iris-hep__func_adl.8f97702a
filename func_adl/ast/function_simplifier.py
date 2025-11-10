@@ -481,13 +481,16 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         return self.visit_Subscript_Dict_with_value(v, sub)
 
     def visit_Subscript_Dict_with_value(self, v: ast.Dict, s: Union[str, int]):
-        "Do the lookup for the dict"
-        for index, value in enumerate(v.keys):
-            assert isinstance(value, ast.Constant)
-            if value.value == s:
-                return copy.deepcopy(v.values[index])
-
-        return ast.Subscript(v, s, ast.Load())  # type: ignore
+        """Do the lookup for the dict"""
+        for key, value in zip(v.keys, v.values):
+            if isinstance(key, ast.Constant) and key.value == s:
+                return copy.deepcopy(value)
+            elif isinstance(key, ast.Str) and key.s == s:  # Python 3.7 compatibility
+                return copy.deepcopy(value)
+            elif isinstance(key, ast.Num) and key.n == s:  # Python 3.7 compatibility
+                return copy.deepcopy(value)
+    
+        raise FuncADLIndexError(f"Key '{s}' not found in dictionary")
 
     def visit_Subscript_Of_First(self, first: ast.expr, s):
         """
