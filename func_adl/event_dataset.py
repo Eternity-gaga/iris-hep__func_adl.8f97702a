@@ -38,7 +38,8 @@ class EventDataset(ObjectStream[T], ABC):
         return f"'{self.__class__.__name__}'"
 
     def __str__(self):
-        return self.__class__.__name__
+        """TODO: Implement this function"""
+        return f"Abstract EventDataset: {self.__class__.__name__}"
 
     @abstractmethod
     async def execute_result_async(self, a: ast.AST, title: Optional[str] = None) -> Any:
