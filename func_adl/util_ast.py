@@ -467,37 +467,6 @@ class _token_runner:
         brackets = 0
         braces = 0
 
-        for t in self._tokenizer:
-            if (
-                t.type in stop_condition
-                and t.string in stop_condition[t.type]
-                and parens == 0
-                and brackets == 0
-                and braces == 0
-            ):
-                return
-
-            # Track things that could fool us
-            if t.type == tokenize.OP:
-                if t.string == "(":
-                    parens += 1
-                elif t.string == ")":
-                    parens -= 1
-                elif t.string == "[":
-                    brackets += 1
-                elif t.string == "]":
-                    brackets -= 1
-                elif t.string == "{":
-                    braces += 1
-                elif t.string == "}":
-                    braces -= 1
-
-            # Ignore comments
-            if t.type == tokenize.COMMENT:
-                continue
-
-            yield t
-
 
 def _get_lambda_in_stream(
     t_stream, start_token: tokenize.TokenInfo
