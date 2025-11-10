@@ -135,7 +135,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         self._arg_stack = argument_stack()
 
     def visit_Select_of_Select(self, parent: ast.Call, selection: ast.Lambda):
-        r"""
+        """
         seq.Select(x: f(x)).Select(y: g(y))
         => Select(Select(seq, x: f(x)), y: g(y))
         is turned into
@@ -149,11 +149,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         assert isinstance(func_f, ast.Lambda)
         func_g = selection
 
-        # Convolute the two functions
-        new_selection = self.visit(convolute(func_g, func_f))
-
-        # And return the parent select with the new selection function
-        return make_Select(source, new_selection)
+        return self.visit(make_Select(source, convolute(func_g, func_f)))
 
     def visit_Select_of_SelectMany(self, parent, selection):
         r"""
