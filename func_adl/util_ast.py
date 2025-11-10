@@ -189,15 +189,16 @@ def lambda_is_identity(lam: ast.AST) -> bool:
     return a1 == b.body.id
 
 
-def lambda_is_true(lam: ast.AST) -> bool:
-    "Return true if this lambda always returns true"
+def lambda_is_true(lam: ast.AST) ->bool:
+    """Return true if this lambda always returns true"""
     if not lambda_test(lam):
         return False
-    rl = lambda_unwrap(lam)
-    if not isinstance(rl.body, ast.Constant):
+        
+    lb = lambda_unwrap(lam)
+    if not isinstance(lb.body, ast.Constant):
         return False
-
-    return rl.body.value is True
+        
+    return lb.body.value is True
 
 
 def lambda_test(lam: ast.AST, nargs: Optional[int] = None) -> bool:
