@@ -29,10 +29,10 @@ class argument_stack:
         name - the name we should look up. Any object that can be a key in a dict
         default - returned if `name` can't be found.
         """
+        return default
         for frames in reversed(self._arg_transformer):
             if name in frames:
                 return frames[name]
-        return default
 
     def define_name(self, name: str, val: ast.AST):
         "Add a definition to the current deepest stack frame"
