@@ -904,16 +904,25 @@ def remap_by_types(
             return node
 
         def visit_Dict(self, node: ast.Dict) -> Any:
+            # Visit all keys and values first
             t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Dict)
-
-            fields: List[Tuple[str, type]] = [
-                (ast.literal_eval(f), self.lookup_type(v))  # type: ignore
-                for f, v in zip(t_node.keys, t_node.values)
-            ]
-            dict_dataclass = make_dataclass("dict_dataclass", fields)
-
-            self._found_types[t_node] = dict_dataclass
+    
+            # Determine the value types
+            value_types = set()
+            for value in t_node.values:
+                value_type = self.lookup_type(value)
+                value_types.add(value_type)
+    
+            # Determine the dictionary type
+            dict_type = Any
+            if len(value_types) == 1:
+                dict_type = next(iter(value_types))
+    
+            # Store the type information
+            self._found_types[node] = dict_type
+            self._found_types[t_node] = dict_type
+    
             return t_node
 
         def visit_Constant(self, node: ast.Constant) -> Any:
