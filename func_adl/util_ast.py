@@ -305,17 +305,20 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         self._ignore_stack.pop()
         return v
 
-    def visit_Call(self, node: ast.Call) -> Any:
-        "If the rewritten call turns into an actual function, then we have to bail,"
-        old_func = node.func
-        rewritten_call = cast(ast.Call, super().generic_visit(node))
-        if isinstance(rewritten_call.func, ast.Constant) and not (
-            is_dataclass(rewritten_call.func.value)
-            or hasattr(rewritten_call.func.value, "_fields")
-        ):
-            rewritten_call.func = old_func
-
-        return rewritten_call
+    def visit_Call(self, node: ast.Call) ->Any:
+        """If the rewritten call turns into an actual function, then we have to bail,"""
+        # First visit all children to transform any captured variables in arguments
+        node = self.generic_visit(node)
+    
+        # Check if this is a simple function name call
+        if isinstance(node.func, ast.Name):
+            func_name = node.func.id
+            # If this name is in our captured variables and is callable, return original
+            if func_name in self._lookup_dict and callable(self._lookup_dict[func_name]):
+                return node
+    
+        # Otherwise return the transformed node
+        return node
 
     def is_arg(self, a_name: str) -> bool:
         "If the arg is on the stack, then return true"
