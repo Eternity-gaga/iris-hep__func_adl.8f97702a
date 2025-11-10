@@ -164,8 +164,6 @@ def get_class_name(t: Type) -> str:
     n = getattr(t, "_name", None)
     if n is not None:
         return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
-
-    n = getattr(t, "__name__", None)
     if n is not None:
         return n
 
