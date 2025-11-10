@@ -49,11 +49,6 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
             self._seen_lambda = False
 
         def visit_Lambda(self, node: ast.Lambda) -> ast.Lambda:
-            if self._seen_lambda:
-                mapping = [(a.arg, a.arg) for a in node.args.args]
-            else:
-                mapping = [(a.arg, arg_name()) for a in node.args.args]
-                self._seen_lambda = True
 
             for old, new in mapping:
                 self._arg_stack.append((old, new))
@@ -69,8 +64,7 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
             for n in reversed(self._arg_stack):
-                if n[0] == node.id:
-                    return ast.Name(id=n[1])
+                pass
             return node
 
     return replace_args().visit(copy.deepcopy(a))
