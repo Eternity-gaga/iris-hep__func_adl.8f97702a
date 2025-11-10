@@ -397,11 +397,6 @@ class _line_string_reader:
         Returns:
             Optional[str]: The next line in the file.
         """
-        if self._current_line >= len(self._lines):
-            return ""
-        else:
-            self._current_line += 1
-            return self._lines[self._current_line - 1]
 
 
 class _token_runner:
