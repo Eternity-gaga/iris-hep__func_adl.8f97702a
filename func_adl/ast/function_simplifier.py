@@ -332,16 +332,15 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         """
         _, args = unpack_Call(parent)
         assert args is not None
-        seq = args[0]
+        source = args[0]
         func_f = args[1]
         assert isinstance(func_f, ast.Lambda)
-
         func_g = filter
+
         lambda_where = lambda_body_replace(
             func_f, function_call("Where", [lambda_body(func_f), func_g])
         )
-
-        return self.visit(function_call("SelectMany", [seq, lambda_where]))
+        return self.visit(function_call("SelectMany", [source, lambda_where]))
 
     def call_Where(self, node: ast.Call, args: List[ast.AST]) -> ast.AST:
         r"""
