@@ -151,10 +151,6 @@ def lambda_body_replace(lam: ast.Lambda, new_expr: ast.expr) -> ast.Lambda:
         new_lam: New lambda that looks just like the old one, other than the expression is new. If
         the old one was an ast.Module, so will this one be.
     """
-    if type(lam) is not ast.Lambda:
-        raise Exception(
-            f"Attempt to get lambda expression body from {type(lam)}, " "which is not a lambda."
-        )
 
     new_lam = ast.Lambda(lam.args, new_expr)
     return new_lam
