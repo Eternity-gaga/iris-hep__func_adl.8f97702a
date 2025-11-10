@@ -125,7 +125,7 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                 values=arg_values,
             )
 
-        def visit_Call(self, node: ast.Call) -> Any:
+        def visit_Call(self, node: ast.Call) ->Any:
             """
             This method checks if the call is to a dataclass or a named tuple and converts
             the call to a dictionary representation if so.
@@ -136,22 +136,42 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                 Any: The transformed node if it matches the criteria, otherwise the original node.
             """
             a = self.generic_visit(node)
-
-            if isinstance(a, ast.Call) and isinstance(a.func, ast.Constant):
-                if is_dataclass(a.func.value):
-                    assert isinstance(a.func, ast.Constant)
-
-                    # We have a dataclass. Turn it into a dictionary
-                    signature = inspect.signature(a.func.value)  # type: ignore
-                    sig_arg_names = [p.name for p in signature.parameters.values()]
-
-                    return self.convert_call_to_dict(a, node, sig_arg_names)
-
-                elif hasattr(a.func.value, "_fields"):
-                    # We have a named tuple. Turn it into a dictionary
-                    arg_names = [n for n in a.func.value._fields]
-
-                    return self.convert_call_to_dict(a, node, arg_names)
+    
+            if not isinstance(a, ast.Call):
+                return a
+        
+            # Try to resolve the function being called
+            try:
+                # Handle cases where func is a Name, Attribute, etc.
+                if isinstance(a.func, ast.Name):
+                    # Get the actual function object from the current scope
+                    func_obj = eval(a.func.id, globals(), locals())
+                elif isinstance(a.func, ast.Attribute):
+                    # Handle attribute access like module.Class
+                    value = eval(ast.unparse(a.func.value), globals(), locals())
+                    func_obj = getattr(value, a.func.attr)
+                else:
+                    func_obj = None
+            except:
+                func_obj = None
+        
+            # Check if this is a dataclass or named tuple
+            sig_arg_names = []
+            if func_obj is not None:
+                if is_dataclass(func_obj):
+                    # Get parameter names from dataclass
+                    sig = inspect.signature(func_obj)
+                    sig_arg_names = list(sig.parameters.keys())
+                    # Remove 'self' if present
+                    if sig_arg_names and sig_arg_names[0] == 'self':
+                        sig_arg_names = sig_arg_names[1:]
+                elif isinstance(func_obj, type) and hasattr(func_obj, '_fields'):
+                    # Named tuple case
+                    sig_arg_names = list(func_obj._fields)
+            
+            if sig_arg_names:
+                return self.convert_call_to_dict(a, node, sig_arg_names)
+        
             return a
 
     return syntax_transformer().visit(a)
