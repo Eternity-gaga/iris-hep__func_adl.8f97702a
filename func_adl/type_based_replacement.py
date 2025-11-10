@@ -373,33 +373,32 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
     "Update the ast, if needed, with modifications"
 
     class arg_fixer(ast.NodeVisitor):
+
         def __init__(self, old_copy):
+            """Initialize the arg_fixer with the original AST copy"""
             self._old_copy = old_copy
             self._new_copy = None
 
         @property
         def redone_ast(self) -> ast.Call:
-            if self._new_copy is not None:
-                return self._new_copy
-            assert self._old_copy is not None
-            return self._old_copy
+            """Return the final modified AST"""
+            return self._new_copy
 
         def _update_copy(self):
-            if self._new_copy is None:
+            """Update the internal references to track modifications"""
+            if hasattr(self._old_copy, '_old_ast'):
+                self._old_copy = self._old_copy._old_ast
                 self._new_copy = copy.copy(self._old_copy)
-                self._old_copy = None
+                self._new_copy._old_ast = self._old_copy._old_ast
 
         def visit_Call(self, node: ast.Call):
+            """Visit a Call node and update it with modifications while preserving original references"""
+            if hasattr(node, '_old_ast'):
+                # If this node was modified, update our references
+                self._old_copy = node._old_ast
+                self._new_copy = node
+                self._update_copy()
             self.generic_visit(node)
-            orig_ast = getattr(node, "_old_ast", None)
-            if orig_ast is None:
-                return node
-
-            self._update_copy()
-            n_old_args = len(orig_ast.args)
-            for a in node.args[n_old_args:]:
-                orig_ast.args.append(a)
-            orig_ast.func = node.func
 
     fixer = arg_fixer(original_ast)
     fixer.visit(transformed_ast)
