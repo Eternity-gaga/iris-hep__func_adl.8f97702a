@@ -32,7 +32,7 @@ def get_inherited(t: Type) -> Type:
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
     elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
+        pass
     else:
         return Any  # type: ignore
 
