@@ -558,8 +558,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         """
         if is_call_of(node.value, "First"):
             return self.visit_Attribute_Of_First(node.value.args[0], node.attr)  # type: ignore
-
-        visited_value = self.visit(node.value)
         if isinstance(visited_value, ast.Dict):
             return self.visit_Subscript_Dict_with_value(visited_value, node.attr)
 
