@@ -136,22 +136,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                 Any: The transformed node if it matches the criteria, otherwise the original node.
             """
             a = self.generic_visit(node)
-
-            if isinstance(a, ast.Call) and isinstance(a.func, ast.Constant):
-                if is_dataclass(a.func.value):
-                    assert isinstance(a.func, ast.Constant)
-
-                    # We have a dataclass. Turn it into a dictionary
-                    signature = inspect.signature(a.func.value)  # type: ignore
-                    sig_arg_names = [p.name for p in signature.parameters.values()]
-
-                    return self.convert_call_to_dict(a, node, sig_arg_names)
-
-                elif hasattr(a.func.value, "_fields"):
-                    # We have a named tuple. Turn it into a dictionary
-                    arg_names = [n for n in a.func.value._fields]
-
-                    return self.convert_call_to_dict(a, node, arg_names)
             return a
 
     return syntax_transformer().visit(a)
