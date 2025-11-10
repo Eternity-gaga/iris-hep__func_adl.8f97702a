@@ -390,31 +390,30 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         into
         First(Select(seq, s: s.method(args)))
         """
-        # Extract the call info
-        assert isinstance(node.func, ast.Attribute)
+        # Get the sequence from First(seq)
+        first_call = node.func.value
+        seq = first_call.args[0]
+    
+        # Get the method name and arguments
         method_name = node.func.attr
         method_args = node.args
-        method_keywords = (
-            node.keywords if hasattr(node, "keywords") else node.kwargs  # type: ignore
-        )
-
-        assert isinstance(node.func.value, ast.Call)
-        seq = node.func.value.args[0]
-
-        # Now rebuild the call
+    
+        # Create the lambda that calls the method: s.method(args)
         a = arg_name()
-        call_args = {
-            "func": ast.Attribute(value=ast.Name(a, ast.Load()), attr=method_name),
-            "args": method_args,
-        }
-        if hasattr(node, "keywords"):
-            call_args["keywords"] = method_keywords
-        else:
-            call_args["kwargs"] = method_keywords
-
-        seq_a_call = ast.Call(**call_args)
-        select = make_Select(seq, lambda_build(a, seq_a_call))
-
+        method_call = ast.Call(
+            func=ast.Attribute(
+                value=ast.Name(a, ast.Load()),
+                attr=method_name,
+                ctx=ast.Load()
+            ),
+            args=[self.visit(arg) for arg in method_args],
+            keywords=[]
+        )
+    
+        # Create the Select(seq, s: s.method(args))
+        select = make_Select(seq, lambda_build(a, method_call))
+    
+        # Wrap in First()
         return self.visit(function_call("First", [select]))
 
     def visit_Call(self, call_node):
