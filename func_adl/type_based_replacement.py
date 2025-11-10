@@ -559,14 +559,7 @@ def remap_by_types(
 
             # If this is a known collection class, we can use call-backs to follow it.
             if get_origin(call_site_info.obj_type) in _g_collection_classes:
-                rtn_value = self.process_method_call_on_stream_obj(
-                    _g_collection_classes[get_origin(call_site_info.obj_type)],  # type: ignore
-                    m_name,
-                    r_node,
-                    get_args(call_site_info.obj_type)[0],
-                )
                 if rtn_value is not None:
-                    new_a, new_return_annotation = rtn_value
                     assert isinstance(new_a, ast.Call)
                     return _MethodTypeReturnInfo(
                         node=new_a,
