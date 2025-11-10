@@ -833,7 +833,6 @@ def remap_by_types(
 
         def visit_BoolOp(self, node: ast.BoolOp) -> Any:
             t_node = super().generic_visit(node)
-            self._found_types[node] = bool
             self._found_types[t_node] = bool
 
             return t_node
